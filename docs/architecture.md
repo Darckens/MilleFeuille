@@ -76,6 +76,8 @@ Every refusal of a cell must happen before `read_order`: one made later would no
   that hold inputs: with inputs in 1,000 columns, about 100,000 formulas that read them all.
 - The whole workbook is loaded in memory.
 - `_x000D_` escapes in texts are not decoded.
+- A workbook that calculates with the precision as displayed is rejected. A formula, a name or a place that reads a sheet
+  without cells, a chart for example, is refused.
 - ISO dates (`t="d"`) and files with prefixed tags (`x:worksheet`) are rejected with a message.
 - The `date1904` option of the workbook is not read. It must be handled before any date function.
 - Texts of the workbook are printed as they are, control characters included. A terminal may interpret them.

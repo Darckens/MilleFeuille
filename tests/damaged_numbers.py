@@ -17,16 +17,16 @@ def relations(*triples):
 
 
 # a chart sheet comes before the sheet of cells, and counts in localSheetId
-def build(path, rows, name_attributes=""):
+def build(path, rows, name_attributes="", after_names="", other="chartsheet"):
     parts = {
         "_rels/.rels": relations(("a", "officeDocument", "xl/workbook.xml")),
         "xl/_rels/workbook.xml.rels": relations(
-            ("c", "chartsheet", "chartsheets/c.xml"), ("s", "worksheet", "worksheets/s.xml"),
+            ("c", other, "chartsheets/c.xml"), ("s", "worksheet", "worksheets/s.xml"),
             ("t", "sharedStrings", "sharedStrings.xml")),
         "xl/workbook.xml": f"""<workbook {main_ns} xmlns:r="{rel_ns}"><sheets>
             <sheet name="Dessin" sheetId="1" r:id="c"/><sheet name="Stock" sheetId="2" r:id="s"/></sheets>
             <definedNames><definedName name="prix"{name_attributes}>Stock!$A$1</definedName></definedNames>
-            </workbook>""",
+            {after_names}</workbook>""",
         "xl/sharedStrings.xml": f"<sst {main_ns}><si><t>a</t></si><si><t>b</t></si></sst>",
         "xl/chartsheets/c.xml": f"<chartsheet {main_ns}/>",
         "xl/worksheets/s.xml": f"<worksheet {main_ns}><sheetData>{rows}</sheetData></worksheet>",
@@ -62,10 +62,10 @@ one_cell = row(cell("A1", "<v>1</v>"))
 failures = []
 
 
-def check(label, rows, code, expected, name_attributes=""):
+def check(label, rows, code, expected, name_attributes="", **parts):
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "subject.xlsx"
-        build(path, rows, name_attributes)
+        build(path, rows, name_attributes, **parts)
         r = subprocess.run([program, "read", path], capture_output=True, encoding="utf-8", errors="replace")
         # a refusal of the whole workbook starts with its path
         said = r.stdout if r.returncode == 0 else r.stderr.replace(f"{path} : ", "", 1)
@@ -149,6 +149,24 @@ check("many arrays of one cell", rows, 0,
 check("cycle", row(cell("A1", "<f>B1</f>") + cell("B1", "<f>A1</f>")), 0,
       good(2, "2 calculées, 2 formules différentes")
       + "refus en Stock!A1 : calcul circulaire : Stock!A1, Stock!B1\n0 formule prête à calculer\n")
+
+# a sheet of another kind has no cell to read, and its name in small letters is the same sheet
+for other in ["chartsheet", "dialogsheet", "xlMacrosheet"]:
+    check(f"a {other} that is read", row(cell("A1", "<f>dessin!A1+1</f>") + cell("B1", "<f>1+1</f>")), 0,
+          good(2, "2 calculées, 2 formules différentes")
+          + "refus en Stock!A1 : pas une feuille de calcul : Dessin\n" + one_ready, other=other)
+
+setting = "<calcPr calcId='1' fullPrecision='{}'/>"
+for value in ["0", "false"]:
+    check(f"fullPrecision {value}", one_cell, 1,
+          "classeur calculé avec la précision affichée : mf donnerait d'autres résultats\n", after_names=setting.format(value))
+for value in ["", "2", "no", "FALSE", " 0", "00"]:
+    check(f"fullPrecision [{value}]", one_cell, 1, f'réglage incompris : fullPrecision="{value}"\n',
+          after_names=setting.format(value))
+for text in [setting.format("1"), setting.format("true"), "<calcPr calcId='1'/>"]:
+    check(text, one_cell, 0, good(1), after_names=text)
+check("two settings", one_cell, 1, 'réglage incompris : fullPrecision="2"\n',
+      after_names=setting.format("1") + setting.format("2"))
 
 print("\n".join(failures))
 sys.exit(bool(failures))

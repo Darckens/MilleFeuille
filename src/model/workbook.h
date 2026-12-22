@@ -43,6 +43,8 @@ struct Sheet {
     // where the refused arrays and data tables put their results: a cell of these ranges may be
     // missing from cells, and must not pass for an empty one
     std::vector<Spill> spills = {};
+    // false for a sheet of another kind, a chart for example, whose cells must not pass for empty
+    bool is_worksheet = true;
 };
 
 struct DefinedName {

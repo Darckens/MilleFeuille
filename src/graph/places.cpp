@@ -24,6 +24,8 @@ static bool read_place(const Directory &directory, const std::string &text, Cell
         return refuse_text(problem, DiagnosticCode::PlaceNotOne, text);
     // no sheet: a name written without one is one of the whole workbook
     if (!add_node(directory, node, -1, 1, 1, areas, cause)) {
+        if (cause.code == DiagnosticCode::SheetNotWorksheet)
+            return refuse_text(problem, DiagnosticCode::PlaceNotWorksheet, text);
         bool unknown =
             cause.code == DiagnosticCode::SheetUnknown || cause.code == DiagnosticCode::NameUnknown;
         return refuse_text(
@@ -44,6 +46,11 @@ bool find_place(const Directory &directory, const std::string &text, CellPlace &
         return true;
     // a formula takes b9 for a name; problem keeps the text as written
     Diagnostic again;
-    return problem.code == DiagnosticCode::PlaceUnknown &&
-           read_place(directory, upper_case(text), place, again);
+    if (problem.code != DiagnosticCode::PlaceUnknown)
+        return false;
+    if (read_place(directory, upper_case(text), place, again))
+        return true;
+    if (again.code == DiagnosticCode::PlaceNotWorksheet)
+        problem.code = again.code;
+    return false;
 }

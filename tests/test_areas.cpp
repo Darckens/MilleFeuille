@@ -182,6 +182,20 @@ static void check_accented_names()
     check_areas(d, "\xC3\xA9", 1, "C3", "0:B3");
 }
 
+// a chart sheet has no cell: reading one must not give an empty cell
+static void check_other_sheets()
+{
+    Workbook workbook = sheets_named({"Stock", "Dessin"});
+    workbook.sheets[1].is_worksheet = false;
+    workbook.names = {{"x", "Dessin!$A$1", -1}, {"zone", "Dessin!$A$1:$B$2", -1}, {"taux", "2", 1}};
+    Directory d = read_directory(workbook);
+    for (const char *formula : {"Dessin!A1", "dessin!A1:B2", "SUM(A1,Dessin!A1:B2)", "x", "1+X",
+                                "SUM(zone)", "SUMIF(Dessin!A1:A2,1)"})
+        check_refused_in(d, formula, DiagnosticCode::SheetNotWorksheet, "Dessin");
+    // nothing of the chart is read
+    check_areas(d, "Dessin!taux+A1", 0, "C3", "0:A1");
+}
+
 // the name x holds this text, a formula of Stock uses it
 static Directory holding(const std::string &content)
 {
@@ -453,6 +467,7 @@ int main(int argc, char **argv)
     check_sheet_names();
     check_names();
     check_accented_names();
+    check_other_sheets();
     check_contents();
     check_twice();
     check_sumif();

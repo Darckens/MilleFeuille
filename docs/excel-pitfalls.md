@@ -9,7 +9,11 @@
 - A formatted text is split into `<r>` runs. The `<rPh>` elements are phonetic hints, to be ignored.
 - pugixml drops a text made only of spaces by default, hence the `parse_ws_pcdata_single` option.
 - The `r="A1"` positions are optional on rows and cells.
-- A chart sheet counts in `localSheetId`, even though it holds no cell.
+- A chart sheet counts in `localSheetId`, even though it holds no cell. The same goes for the macro and dialog sheets,
+  which `mf` does not read. A formula that reads a sheet of these kinds is refused: its cells would pass for empty ones.
+- `fullPrecision="0"` or `"false"` on `calcPr`, in `workbook.xml`, is the option "Set precision as displayed": Excel
+  calculates with the values rounded as they are displayed. `mf` rejects such a workbook, and any value of this setting
+  that it does not understand.
 
 ## Formulas in the file
 

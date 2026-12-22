@@ -103,6 +103,17 @@ int main()
     CHECK(place_name("", "Synthese", 1, 2) == "Synthese!B1");
     CHECK(place_name("van", "Synthese", 1, 2) == "van : Synthese!B1");
 
+    Diagnostic displayed = {DiagnosticCode::PrecisionAsDisplayed, "", 0, 0, ""};
+    CHECK(describe(displayed) ==
+          "classeur calculé avec la précision affichée : mf donnerait d'autres résultats");
+    Diagnostic setting = {DiagnosticCode::SettingInvalid, "", 0, 0, "fullPrecision=\"2\""};
+    CHECK(describe(setting) == "réglage incompris : fullPrecision=\"2\"");
+    Diagnostic chart = {DiagnosticCode::SheetNotWorksheet, "Stock", 3, 3, "Dessin"};
+    CHECK(describe(chart) == "refus en Stock!C3 : pas une feuille de calcul : Dessin");
+    Diagnostic drawn = {DiagnosticCode::PlaceNotWorksheet, "", 0, 0, "Dessin!A1"};
+    CHECK(describe_place(true, drawn) ==
+          "entrée refusée : Dessin!A1 : pas dans une feuille de calcul");
+
     CHECK(idle_warning("prix") == "attention : prix ne change aucune sortie");
     CHECK(slice_summary(101, 124, 28) == "101 formules à recalculer à chaque scénario\n"
                                          "124 formules à calculer une seule fois\n"

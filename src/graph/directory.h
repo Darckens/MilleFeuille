@@ -26,6 +26,8 @@ struct NameTarget {
 // the names are the keys, in capitals (ascii letters only)
 struct Directory {
     std::map<std::string, int> sheets; // -1 when two sheets have the same key
+    // the sheets that hold no cell, a chart for example: their index, then their name as written
+    std::map<int, std::string> others;
     // the int is the sheet of the name, -1 for the whole workbook
     std::map<std::pair<int, std::string>, NameTarget> names;
     // the names of a sheet that hold other letters than ascii ones, as their ascii_key

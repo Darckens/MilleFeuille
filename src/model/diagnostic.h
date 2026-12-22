@@ -15,6 +15,8 @@ enum class DiagnosticCode {
     RangeInvalid,
     NameScopeInvalid,
     CellTwice,
+    PrecisionAsDisplayed,
+    SettingInvalid,
     // the cell is refused
     ArrayFormula,
     DataTable,
@@ -33,6 +35,7 @@ enum class DiagnosticCode {
     SharedGroupInvalid,
     FunctionUnsupported,
     SheetUnknown,
+    SheetNotWorksheet, // detail holds the name of the sheet that is read
     NameUnknown,
     NameUnsupported,
     SumRangeShape,
@@ -42,6 +45,7 @@ enum class DiagnosticCode {
     // a place chosen as an input or an output; detail holds its text when there is no cell
     PlaceUnknown,
     PlaceNotOne,
+    PlaceNotWorksheet,
     InputInArray,
     InputTwice,
     OutputInArray,

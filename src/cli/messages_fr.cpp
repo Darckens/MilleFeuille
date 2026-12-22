@@ -43,6 +43,9 @@ std::string describe(const Diagnostic &d)
         return "étendue de formule absente ou incomprise dans " + place(d);
     case DiagnosticCode::NameScopeInvalid: return "portée incomprise pour le nom " + d.detail;
     case DiagnosticCode::CellTwice: return "refus en " + place(d) + " : cellule présente deux fois";
+    case DiagnosticCode::PrecisionAsDisplayed:
+        return "classeur calculé avec la précision affichée : mf donnerait d'autres résultats";
+    case DiagnosticCode::SettingInvalid: return "réglage incompris : " + d.detail;
     case DiagnosticCode::ArrayFormula: return "refus en " + place(d) + " : formule matricielle";
     case DiagnosticCode::DataTable: return "refus en " + place(d) + " : table de données";
     case DiagnosticCode::UnknownFormulaType:
@@ -69,6 +72,8 @@ std::string describe(const Diagnostic &d)
         return "refus en " + place(d) + " : fonction non gérée : " + d.detail;
     case DiagnosticCode::SheetUnknown:
         return "refus en " + place(d) + " : feuille inconnue : " + d.detail;
+    case DiagnosticCode::SheetNotWorksheet:
+        return "refus en " + place(d) + " : pas une feuille de calcul : " + d.detail;
     case DiagnosticCode::NameUnknown:
         return "refus en " + place(d) + " : nom inconnu : " + d.detail;
     case DiagnosticCode::NameUnsupported:
@@ -86,6 +91,8 @@ std::string describe(const Diagnostic &d)
     case DiagnosticCode::PlaceUnknown: return "inconnue : " + d.detail;
     case DiagnosticCode::PlaceNotOne:
         return "refusée : " + d.detail + " : une seule cellule attendue, avec sa feuille";
+    case DiagnosticCode::PlaceNotWorksheet:
+        return "refusée : " + d.detail + " : pas dans une feuille de calcul";
     case DiagnosticCode::InputInArray:
         return rejected("entrée", place(d), "partie d'une matrice ou d'une table de données");
     case DiagnosticCode::InputTwice: return rejected("entrée", place(d), "donnée deux fois");

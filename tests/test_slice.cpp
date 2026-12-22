@@ -386,6 +386,17 @@ static void check_find_place()
             failures++;
         }
     }
+
+    Workbook drawn = {
+        {sheet_of("Stock", {}), sheet_of("Dessin", {})}, {{"titre", "Dessin!$A$1"}}, {}};
+    drawn.sheets[1].is_worksheet = false;
+    Directory directory = read_directory(drawn);
+    for (const char *text : {"Dessin!A1", "dessin!a1", "titre", "TITRE"}) {
+        CellPlace place;
+        Diagnostic problem;
+        CHECK(!find_place(directory, text, place, problem));
+        CHECK(problem.code == DiagnosticCode::PlaceNotWorksheet && problem.detail == text);
+    }
 }
 
 static void check_split()

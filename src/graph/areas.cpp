@@ -10,6 +10,17 @@ static bool refuse(Diagnostic &problem, DiagnosticCode code, const std::string &
     return false;
 }
 
+// a sheet without cells must not pass for one whose cells are empty
+static bool add_area(const Directory &directory, const Area &area, std::vector<Area> &areas,
+                     Diagnostic &problem)
+{
+    auto other = directory.others.find(area.sheet);
+    if (other != directory.others.end())
+        return refuse(problem, DiagnosticCode::SheetNotWorksheet, other->second);
+    areas.push_back(area);
+    return true;
+}
+
 static bool add_reference(const Directory &directory, const Node &node, int sheet, int row,
                           int column, std::vector<Area> &areas, Diagnostic &problem)
 {
@@ -19,8 +30,7 @@ static bool add_reference(const Directory &directory, const Node &node, int shee
         return refuse(problem, DiagnosticCode::SheetUnknown, node.sheet);
     if (!locate_node(node, row, column, area.range))
         return refuse(problem, DiagnosticCode::ReferenceOutside);
-    areas.push_back(area);
-    return true;
+    return add_area(directory, area, areas, problem);
 }
 
 static bool add_name(const Directory &directory, const Node &node, int sheet,
@@ -28,7 +38,7 @@ static bool add_name(const Directory &directory, const Node &node, int sheet,
 {
     const NameTarget *target = find_name(directory, node, sheet, problem);
     if (target && target->kind == NameKind::Cells)
-        areas.push_back(target->area);
+        return add_area(directory, target->area, areas, problem);
     return target != nullptr;
 }
 

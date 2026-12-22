@@ -143,6 +143,8 @@ Directory read_directory(const Workbook &workbook)
             directory.sheets.insert({upper_case(workbook.sheets[i].name), int(i)});
         if (!added)
             found->second = -1;
+        if (!workbook.sheets[i].is_worksheet)
+            directory.others.insert({int(i), workbook.sheets[i].name});
     }
     for (const DefinedName &name : workbook.names) {
         auto [found, added] = directory.names.insert(
