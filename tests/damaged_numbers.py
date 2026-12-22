@@ -1,0 +1,112 @@
+"""Builds small workbooks with damaged numbers and checks what mf says of each."""
+import subprocess
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+program = sys.argv[1]
+base = "http://schemas.openxmlformats.org"
+main_ns = f'xmlns="{base}/spreadsheetml/2006/main"'
+rel_ns = f"{base}/officeDocument/2006/relationships"
+
+
+def relations(*triples):
+    body = "".join(f'<Relationship Id="{i}" Type="{rel_ns}/{t}" Target="{c}"/>' for i, t, c in triples)
+    return f'<Relationships xmlns="{base}/package/2006/relationships">{body}</Relationships>'
+
+
+# a chart sheet comes before the sheet of cells, and counts in localSheetId
+def build(path, rows, name_attributes=""):
+    parts = {
+        "_rels/.rels": relations(("a", "officeDocument", "xl/workbook.xml")),
+        "xl/_rels/workbook.xml.rels": relations(
+            ("c", "chartsheet", "chartsheets/c.xml"), ("s", "worksheet", "worksheets/s.xml"),
+            ("t", "sharedStrings", "sharedStrings.xml")),
+        "xl/workbook.xml": f"""<workbook {main_ns} xmlns:r="{rel_ns}"><sheets>
+            <sheet name="Dessin" sheetId="1" r:id="c"/><sheet name="Stock" sheetId="2" r:id="s"/></sheets>
+            <definedNames><definedName name="prix"{name_attributes}>Stock!$A$1</definedName></definedNames>
+            </workbook>""",
+        "xl/sharedStrings.xml": f"<sst {main_ns}><si><t>a</t></si><si><t>b</t></si></sst>",
+        "xl/chartsheets/c.xml": f"<chartsheet {main_ns}/>",
+        "xl/worksheets/s.xml": f"<worksheet {main_ns}><sheetData>{rows}</sheetData></worksheet>",
+    }
+    with zipfile.ZipFile(path, "w") as z:
+        for name, text in parts.items():
+            z.writestr(name, text)
+
+
+def shared(si, text=""):
+    return f'<f t="shared" si="{si}">{text}</f>'
+
+
+def row(cells, attributes=""):
+    return f"<row{attributes}>{cells}</row>"
+
+
+def cell(ref, content, attributes=""):
+    position = f' r="{ref}"' if ref else ""
+    return f"<c{position}{attributes}>{content}</c>"
+
+
+def good(cells, formulas=""):
+    return f"Dessin : 0 cellules, dont 0 calculées\nStock : {cells} cellules, dont {formulas or '0 calculées'}\n1 noms définis\n"
+
+
+def group_refused(ref):
+    return f"refus en Stock!{ref} : groupe de formules partagées introuvable ou ambigu\n"
+
+
+one_cell = row(cell("A1", "<v>1</v>"))
+failures = []
+
+
+def check(label, rows, code, expected, name_attributes=""):
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "subject.xlsx"
+        build(path, rows, name_attributes)
+        r = subprocess.run([program, "read", path], capture_output=True, encoding="utf-8", errors="replace")
+        # a refusal of the whole workbook starts with its path
+        said = r.stdout if r.returncode == 0 else r.stderr.replace(f"{path} : ", "", 1)
+        if r.returncode != code or said != expected:
+            failures.append(f"{label}: code {r.returncode}, said {said!r}")
+
+
+# the text and its follower carry the same damaged number, which must not join them
+for si in ["abc", "", "1.5", "-", "+0", " 0", "0 ", "-1", "3000000000"]:
+    rows = row(cell("A1", shared(si, "1+1")) + cell("B1", shared(si)))
+    check(f"si [{si}]", rows, 0, good(2, "2 calculées, 1 formule différente") + group_refused("B1"))
+
+# a damaged number must not send a cell to the group 0 either
+for si in ["abc", "", "-"]:
+    rows = row(cell("A1", shared("0", "1+1")) + cell("B1", shared(si)))
+    check(f"follower si [{si}]", rows, 0, good(2, "2 calculées, 1 formule différente") + group_refused("B1"))
+
+rows = row(cell("A1", shared("2147483647", "1+1")) + cell("B1", shared("2147483647")))
+check("largest si", rows, 0, good(2, "2 calculées, 1 formule différente"))
+
+position = "position incomprise dans la feuille Stock : "
+for r in ["-2147483648", "0", "1048577", "2x", "", "1.5", " 2", "+2", "3000000000"]:
+    check(f"row [{r}]", row(cell("", "<f>A1</f>"), f' r="{r}"'), 1, position + r + "\n")
+
+check("row after the last one", row("", ' r="1048576"') + one_cell.replace(' r="A1"', ""), 1,
+      position + "1048577\n")
+check("column after the last one", row(cell("XFD1", "<v>1</v>") + cell("", "<v>1</v>")), 1,
+      position + "16385\n")
+check("last row and column", row(cell("XFD1048576", "<v>1</v>"), ' r="1048576"'), 0, good(1))
+check("positions left out", row(cell("", "<v>1</v>") * 2) + row(cell("", "<v>2</v>")), 0, good(3))
+
+value = "valeur incomprise dans Stock!A1\n"
+for index in ["1.5", "-0", "+1", " 1", "1 ", "1e0", "2", "abc", "", "3000000000"]:
+    check(f"shared text [{index}]", row(cell("A1", f"<v>{index}</v>", ' t="s"')), 1, value)
+check("shared text", row(cell("A1", "<v>1</v>", ' t="s"')), 0, good(1))
+
+scope = "portée incomprise pour le nom prix\n"
+for sheet in ["abc", "", "-1", "1.0", " 1", "+1", "2", "3000000000"]:
+    check(f"localSheetId [{sheet}]", one_cell, 1, scope, f' localSheetId="{sheet}"')
+for sheet in ["0", "1"]:
+    check(f"localSheetId {sheet}", one_cell, 0, good(1), f' localSheetId="{sheet}"')
+check("no localSheetId", one_cell, 0, good(1))
+
+print("\n".join(failures))
+sys.exit(bool(failures))

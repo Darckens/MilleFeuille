@@ -9,6 +9,9 @@ int main()
     Diagnostic missing = {DiagnosticCode::PartMissing, "", 0, 0, "xl/workbook.xml"};
     CHECK(describe(missing) == "pièce absente ou abîmée : xl/workbook.xml");
 
+    Diagnostic scope = {DiagnosticCode::NameScopeInvalid, "", 0, 0, "prix"};
+    CHECK(describe(scope) == "portée incomprise pour le nom prix");
+
     Diagnostic unread = {DiagnosticCode::CharacterUnexpected, "Stock", 3, 3, "", 5};
     CHECK(describe(unread) == "refus en Stock!C3 : caractère incompris en position 5");
     unread.code = DiagnosticCode::SheetNameUnclosed;

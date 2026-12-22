@@ -13,6 +13,7 @@ enum class DiagnosticCode {
     PositionInvalid,
     ValueInvalid,
     RangeInvalid,
+    NameScopeInvalid,
     // the cell is refused
     ArrayFormula,
     DataTable,
