@@ -12,31 +12,63 @@ static std::string write_number(double number)
     return std::string(text, written.ptr);
 }
 
-static std::string write_text(const std::string &text)
+// a quote inside the text is doubled
+static std::string write_quoted(const std::string &text, char quote)
 {
-    std::string quoted = "\"";
+    std::string quoted(1, quote);
     for (char c : text) {
-        if (c == '"')
-            quoted += '"';
+        if (c == quote)
+            quoted += quote;
         quoted += c;
     }
-    return quoted + '"';
+    return quoted + quote;
 }
 
-// false when the cell is outside the sheet
-static bool write_cell(const Node &node, int row, int column, std::string &ref)
+// always in quotes: leaving them out would need the rules of the tokenizer
+static std::string write_sheet(const std::string &sheet)
 {
-    int cell_row = node.absolute_row ? node.row : row + node.row;
-    int cell_column = node.absolute_column ? node.column : column + node.column;
+    return sheet.empty() ? "" : write_quoted(sheet, '\'') + "!";
+}
 
-    if (cell_row < 1 || cell_row > last_row || cell_column < 1 || cell_column > last_column)
+// moves by offset from a row or a column, false when the result is not from 1 to last
+static bool shift(int from, int offset, int last, int &place)
+{
+    // compared before the addition, which could overflow
+    if (offset < 1 - from || offset > last - from)
         return false;
-    ref = write_cell_ref(cell_row, cell_column);
-    if (node.absolute_row)
-        ref.insert(ref.find_first_of("0123456789"), "$");
-    if (node.absolute_column)
-        ref.insert(0, "$");
+    place = from + offset;
     return true;
+}
+
+bool locate(const Reference &reference, int row, int column, int &cell_row, int &cell_column)
+{
+    return shift(reference.absolute_row ? 0 : row, reference.row, last_row, cell_row) &&
+           shift(reference.absolute_column ? 0 : column, reference.column, last_column,
+                 cell_column);
+}
+
+// adds the reference to the text, false when it leaves the sheet
+static bool write_reference(const Reference &reference, int row, int column, std::string &text)
+{
+    int cell_row = 0, cell_column = 0;
+
+    if (!locate(reference, row, column, cell_row, cell_column))
+        return false;
+    std::string ref = write_cell_ref(cell_row, cell_column);
+    if (reference.absolute_row)
+        ref.insert(ref.find_first_of("0123456789"), "$");
+    if (reference.absolute_column)
+        ref.insert(0, "$");
+    text += ref;
+    return true;
+}
+
+static bool refuse_outside(Diagnostic &problem)
+{
+    problem.code = DiagnosticCode::ReferenceOutside;
+    problem.position = 0;
+    problem.detail.clear();
+    return false;
 }
 
 static const char *symbol(NodeKind kind)
@@ -47,7 +79,10 @@ static const char *symbol(NodeKind kind)
     case NodeKind::Boolean:
     case NodeKind::Error:
     case NodeKind::Cell:
+    case NodeKind::Range:
     case NodeKind::Name:
+    case NodeKind::Empty:
+    case NodeKind::Call:
     case NodeKind::Group: return "";
     case NodeKind::Plus:
     case NodeKind::Add: return "+";
@@ -82,17 +117,31 @@ bool write_tree(const Tree &tree, int row, int column, std::string &formula, Dia
 
         switch (node.kind) {
         case NodeKind::Number: text = write_number(node.number); break;
-        case NodeKind::Text: text = write_text(node.text); break;
+        case NodeKind::Text: text = write_quoted(node.text, '"'); break;
         case NodeKind::Boolean: text = node.number != 0 ? "TRUE" : "FALSE"; break;
-        case NodeKind::Error:
-        case NodeKind::Name: text = node.text; break;
+        case NodeKind::Error: text = node.text; break;
+        case NodeKind::Name: text = write_sheet(node.sheet) + node.text; break;
         case NodeKind::Cell:
-            if (!write_cell(node, row, column, text)) {
-                problem.code = DiagnosticCode::ReferenceOutside;
-                problem.position = 0;
-                problem.detail.clear();
-                return false;
-            }
+            text = write_sheet(node.sheet);
+            if (!write_reference(node.from, row, column, text))
+                return refuse_outside(problem);
+            break;
+        case NodeKind::Range:
+            text = write_sheet(node.sheet);
+            if (!write_reference(node.from, row, column, text))
+                return refuse_outside(problem);
+            text += ":";
+            if (!write_reference(node.to, row, column, text))
+                return refuse_outside(problem);
+            break;
+        case NodeKind::Empty: break;
+        case NodeKind::Call:
+            text.insert(0, node.text + "(");
+            // the first argument is already there
+            for (int argument = node.first; argument != -1; argument = tree[argument].next)
+                if (argument != node.first)
+                    text += "," + texts[argument];
+            text += ")";
             break;
         case NodeKind::Group: text = "(" + text + ")"; break;
         case NodeKind::Negate:

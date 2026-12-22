@@ -5,72 +5,9 @@
 
 #include "check.h"
 #include "formula/tree.h"
-#include "model/cell_ref.h"
 #include "reader/xlsx_reader.h"
+#include "trees.h"
 
-static std::string offset(char letter, int value, bool absolute)
-{
-    return (absolute ? "$" : "") + std::string(1, letter) + std::to_string(value);
-}
-
-// prefix form: "(^ (neg 2) 2)", a cell being shown as "r-1c0" or "$r1$c5"
-static std::string show(const Tree &tree, int i)
-{
-    static const char *const names[] = {
-        "num", "text", "bool", "error", "cell", "name", "group", "neg", "pos", "pct", "^",
-        "*",   "/",    "+",    "-",     "&",    "=",    "<>",    "<",   "<=",  ">",   ">="};
-    const Node &n = tree[i];
-    char number[32];
-
-    switch (n.kind) {
-    case NodeKind::Number: snprintf(number, sizeof number, "%.17g", n.number); return number;
-    case NodeKind::Text: return "'" + n.text + "'";
-    case NodeKind::Boolean: return n.number != 0 ? "true" : "false";
-    case NodeKind::Error: return n.text;
-    case NodeKind::Cell:
-        return offset('r', n.row, n.absolute_row) + offset('c', n.column, n.absolute_column);
-    case NodeKind::Name: return "name:" + n.text;
-    default: break;
-    }
-    std::string shown = "(" + std::string(names[int(n.kind)]);
-    for (int child = n.first; child != -1; child = tree[child].next)
-        shown += " " + show(tree, child);
-    return shown + ")";
-}
-
-// a tree that must be readable, empty otherwise
-static Tree tree_at(const std::string &formula, int row, int column)
-{
-    Tree tree;
-    Diagnostic problem;
-    if (!read_tree(formula, row, column, tree, problem)) {
-        printf("[%.60s]: refused, code %d, position %d\n", formula.c_str(), int(problem.code),
-               problem.position);
-        failures++;
-    }
-    return tree;
-}
-
-// a tree that must be writable, empty otherwise
-static std::string written_at(const Tree &tree, int row, int column)
-{
-    std::string formula;
-    Diagnostic problem;
-    if (!write_tree(tree, row, column, formula, problem)) {
-        printf("not written at %s, code %d\n", write_cell_ref(row, column).c_str(),
-               int(problem.code));
-        failures++;
-    }
-    return formula;
-}
-
-struct Accepted {
-    const char *formula;
-    const char *tree;
-    const char *written;
-};
-
-// all read at C3
 static const Accepted accepted[] = {
     // operands
     {"1.5E+3", "1500", "1500"},
@@ -139,12 +76,6 @@ static const Accepted accepted[] = {
     {" - ( 1 + C2 ) % ", "(pct (neg (group (+ 1 r-1c0))))", "-(1+C2)%"},
 };
 
-struct Refused {
-    const char *formula;
-    DiagnosticCode code;
-    int position;
-};
-
 static const Refused refused[] = {
     {"1+", DiagnosticCode::OperandMissing, 3},
     {"\"é\"+", DiagnosticCode::OperandMissing, 5},
@@ -167,15 +98,10 @@ static const Refused refused[] = {
     {"(1 2)", DiagnosticCode::TokenUnexpected, 4},
     {"1)", DiagnosticCode::TokenUnexpected, 2},
     {"(1))", DiagnosticCode::TokenUnexpected, 4},
-    {"SUM(1)", DiagnosticCode::TokenUnexpected, 4},
-    {"TRUE()", DiagnosticCode::TokenUnexpected, 5},
     {"LOG10 (1)", DiagnosticCode::TokenUnexpected, 7},
-    {"A1:B2", DiagnosticCode::TokenUnexpected, 3},
     {"A:A", DiagnosticCode::TokenUnexpected, 2},
     {"1:3", DiagnosticCode::TokenUnexpected, 2},
     {"Jan:Dec!A1", DiagnosticCode::TokenUnexpected, 4},
-    {"Stock!A1", DiagnosticCode::TokenUnexpected, 1},
-    {"1+Stock!A1", DiagnosticCode::TokenUnexpected, 3},
     {"1,2", DiagnosticCode::TokenUnexpected, 2},
     {"(A1,B1)", DiagnosticCode::TokenUnexpected, 4},
     {",1", DiagnosticCode::TokenUnexpected, 1},
@@ -189,34 +115,10 @@ static const Refused refused[] = {
     {"(\"abc", DiagnosticCode::TextUnclosed, 2},
 };
 
-static void check_refused(const std::string &formula, DiagnosticCode code, int position)
-{
-    Tree tree(3);
-    Diagnostic problem = {DiagnosticCode::FileUnreadable, "Stock", 3, 3, "old", 99};
-    bool read = read_tree(formula, 3, 3, tree, problem);
-    if (read || problem.code != code || problem.position != position) {
-        printf("refused [%.60s]: code %d, position %d\n", formula.c_str(), int(problem.code),
-               problem.position);
-        failures++;
-    }
-    CHECK(tree.empty());
-    CHECK(problem.sheet == "Stock" && problem.row == 3 && problem.column == 3);
-    CHECK(problem.detail.empty());
-}
-
 static void test_cases()
 {
-    for (const Accepted &a : accepted) {
-        Tree tree = tree_at(a.formula, 3, 3);
-        std::string shown = tree.empty() ? "" : show(tree, int(tree.size()) - 1);
-        std::string written = written_at(tree, 3, 3);
-        if (shown != a.tree || written != a.written) {
-            printf("accepted [%s]: got [%s], written [%s]\n", a.formula, shown.c_str(),
-                   written.c_str());
-            failures++;
-        }
-        CHECK(tree_at(written, 3, 3) == tree);
-    }
+    for (const Accepted &a : accepted)
+        check_accepted(a);
     for (const Refused &r : refused)
         check_refused(r.formula, r.code, r.position);
 }
@@ -313,16 +215,6 @@ static void test_filled_down()
     CHECK(tree_at("C3", 1, 1) != tree_at("$B$2", 1, 1));
 }
 
-static void check_outside(const char *read, int row, int column)
-{
-    std::string formula = "old";
-    Diagnostic problem = {DiagnosticCode::FileUnreadable, "Stock", 3, 3, "old", 99};
-    CHECK(!write_tree(tree_at(read, 3, 3), row, column, formula, problem));
-    CHECK(problem.code == DiagnosticCode::ReferenceOutside && problem.position == 0);
-    CHECK(problem.sheet == "Stock" && problem.row == 3 && problem.column == 3);
-    CHECK(problem.detail.empty() && formula.empty());
-}
-
 static void test_outside()
 {
     CHECK(written_at(tree_at("C2", 3, 3), 2, 3) == "C1");
@@ -339,14 +231,6 @@ static void test_outside()
     CHECK(written_at(tree_at("D3", 3, 3), 3, 16383) == "XFD3");
     check_outside("D3", 3, 16384);
     CHECK(written_at(tree_at("$D3", 3, 3), 3, 16384) == "$D3");
-}
-
-static std::string repeat(const char *text, int count)
-{
-    std::string repeated;
-    for (int i = 0; i < count; i++)
-        repeated += text;
-    return repeated;
 }
 
 static void test_limits()
@@ -382,10 +266,10 @@ int main(int argc, char **argv)
     std::string folder = argc > 1 ? argv[1] : "tests/workbooks";
 
     test_cases();
-    test_workbook(folder + "/grammar.xlsx", 34, 22, 13);
+    test_workbook(folder + "/grammar.xlsx", 34, 34, 13);
     test_workbook(folder + "/filled_down.xlsx", 2, 2, 0);
-    test_workbook(folder + "/solar_plant.xlsx", 253, 174, 0);
-    test_workbook(folder + "/unsupported.xlsx", 6, 2, 0);
+    test_workbook(folder + "/solar_plant.xlsx", 253, 253, 0);
+    test_workbook(folder + "/unsupported.xlsx", 6, 6, 0);
     test_filled_down();
     test_outside();
     test_limits();

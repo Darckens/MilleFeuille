@@ -41,7 +41,7 @@ clang-format-18 -i $(find src tests -name '*.cpp' -o -name '*.h')
 - `PascalCase` for types and enumerators, `snake_case` for functions, variables and files.
 - Names are precise: `spills`, `read_cell_ref`. No `manager`, `helper`, `data` or `process`.
 - A failure returns `false` and fills a `Diagnostic`.
-- Source files hold at most 300 lines.
+- The files of `src` hold at most 300 lines.
 
 ## Comments
 
