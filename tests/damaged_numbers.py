@@ -108,5 +108,9 @@ for sheet in ["0", "1"]:
     check(f"localSheetId {sheet}", one_cell, 0, good(1), f' localSheetId="{sheet}"')
 check("no localSheetId", one_cell, 0, good(1))
 
+# refused after the trees are read, so its formula is still counted
+check("unknown name", row(cell("A1", "<f>nope</f>")), 0,
+      good(1, "1 calculées, 1 formule différente") + "refus en Stock!A1 : nom inconnu : nope\n")
+
 print("\n".join(failures))
 sys.exit(bool(failures))

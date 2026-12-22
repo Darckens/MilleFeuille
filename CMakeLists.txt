@@ -37,6 +37,11 @@ add_module(formula
   src/formula/workbook_formulas.cpp)
 target_link_libraries(formula PUBLIC model)
 
+add_module(graph
+  src/graph/areas.cpp
+  src/graph/directory.cpp)
+target_link_libraries(graph PUBLIC formula)
+
 add_module(reader src/reader/xlsx_reader.cpp)
 target_link_libraries(reader PUBLIC model PRIVATE miniz pugixml::pugixml)
 
@@ -45,7 +50,7 @@ target_link_libraries(messages PUBLIC model)
 
 add_executable(mf src/cli/main.cpp)
 target_compile_options(mf PRIVATE ${MILLEFEUILLE_WARNINGS})
-target_link_libraries(mf PRIVATE reader formula messages)
+target_link_libraries(mf PRIVATE reader formula graph messages)
 
 include(CTest)
 if(BUILD_TESTING)

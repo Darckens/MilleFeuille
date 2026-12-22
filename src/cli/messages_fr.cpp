@@ -59,6 +59,14 @@ std::string describe(const Diagnostic &d)
         return "refus en " + place(d) + " : groupe de formules partagées introuvable ou ambigu";
     case DiagnosticCode::FunctionUnsupported:
         return "refus en " + place(d) + " : fonction non gérée : " + d.detail;
+    case DiagnosticCode::SheetUnknown:
+        return "refus en " + place(d) + " : feuille inconnue : " + d.detail;
+    case DiagnosticCode::NameUnknown:
+        return "refus en " + place(d) + " : nom inconnu : " + d.detail;
+    case DiagnosticCode::NameUnsupported:
+        return "refus en " + place(d) + " : nom non géré : " + d.detail;
+    case DiagnosticCode::SumRangeShape:
+        return "refus en " + place(d) + " : SUMIF sans deux plages simples de même forme";
     }
     return "";
 }

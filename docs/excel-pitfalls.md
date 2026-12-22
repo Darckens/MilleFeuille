@@ -61,7 +61,12 @@ Precedence, from strongest to weakest, according to
   of the same row or an array, depending on the version and on how the formula was entered. The tree accepts it: a
   later step must refuse it. `SUMPRODUCT((A1:A3>0)*B1:B3)` is legitimate: that function expects arrays.
 - `SUMIF(A1:A10,">0",B1)` reads `B1:B10`: the third argument takes the shape of the first. The formula names only `B1`,
-  so its tree does not show every cell it reads.
+  so its tree does not show every cell it reads. `mf` refuses a `SUMIF` whose first and third arguments are not
+  cells or ranges of the same shape.
+- A defined name may hold a relative reference, which moves with the cell that uses it. `mf` refuses such a name.
+- A name of a sheet hides the one of the workbook, whatever the case, accents included. `mf` ignores the case of ascii
+  letters only: it refuses an accented name that would come from the workbook when the sheet has an accented name with
+  the same ascii letters.
 - Defined names, functions and sheets ignore case: `prix` and `PRIX` are the same name. The tree keeps them as
   written.
 - Text comparison ignores case: `"A"="a"` is true.

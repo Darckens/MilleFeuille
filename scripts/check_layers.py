@@ -9,7 +9,7 @@ ALLOWED = {
     "formula": {"model"},
     "graph": {"formula", "model"},
     "codegen": {"graph", "formula", "model"},
-    "cli": {"reader", "formula", "codegen", "model"},
+    "cli": {"reader", "formula", "graph", "codegen", "model"},
 }
 # third-party headers and the only module that may see them
 PRIVATE = {"pugixml.hpp": "reader", "miniz.h": "reader"}

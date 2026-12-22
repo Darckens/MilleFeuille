@@ -38,6 +38,17 @@ int main()
     unread.code = DiagnosticCode::FunctionUnsupported;
     unread.detail = "OFFSET";
     CHECK(describe(unread) == "refus en Stock!C3 : fonction non gérée : OFFSET");
+    unread.code = DiagnosticCode::SheetUnknown;
+    unread.detail = "Stok";
+    CHECK(describe(unread) == "refus en Stock!C3 : feuille inconnue : Stok");
+    unread.code = DiagnosticCode::NameUnknown;
+    unread.detail = "prix";
+    CHECK(describe(unread) == "refus en Stock!C3 : nom inconnu : prix");
+    unread.code = DiagnosticCode::NameUnsupported;
+    CHECK(describe(unread) == "refus en Stock!C3 : nom non géré : prix");
+    unread.code = DiagnosticCode::SumRangeShape;
+    unread.detail = "";
+    CHECK(describe(unread) == "refus en Stock!C3 : SUMIF sans deux plages simples de même forme");
 
     Sheet sheet = {"Stock", std::vector<Cell>(3)};
     sheet.cells[1].kind = CellKind::Formula;

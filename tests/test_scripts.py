@@ -27,7 +27,7 @@ class Tree(unittest.TestCase):
 class Layers(Tree):
     def test_accepts_the_diagram(self):
         self.write("src/reader/a.cpp", '#include <pugixml.hpp>\n#include "model/b.h"\n')
-        self.write("src/cli/a.cpp", '#include <cstdio>\n#include "reader/b.h"\n#include "formula/c.h"\n')
+        self.write("src/cli/a.cpp", '#include <cstdio>\n#include "reader/b.h"\n#include "formula/c.h"\n#include "graph/d.h"\n')
         self.assertEqual(check_layers.problems(self.root / "src"), [])
 
     def test_refuses_the_rest(self):

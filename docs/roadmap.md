@@ -30,8 +30,13 @@ its tree differs.
 
 Calculation order, cycle detection, and the useful slice between the chosen inputs and outputs.
 
+1. What each formula reads: its cells, through its sheets and defined names. Done.
+2. The calculation order and the cycles.
+3. The useful slice.
+
 Step 2 does not check that the defined names and the sheets of a formula exist: this step does, when it
-resolves them. The content of a defined name goes through the same reading and the same refusals as a formula.
+resolves them. A defined name stands for cells or for a constant, see
+[record 0014](adr/0014-defined-names-stand-for-cells-or-constants.md).
 
 **Criterion:** the `C3` and `C4` cycle of `unsupported.xlsx` is refused with its cells named, and no formula is
 placed before those it depends on.

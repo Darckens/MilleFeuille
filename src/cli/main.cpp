@@ -3,6 +3,8 @@
 
 #include "cli/messages_fr.h"
 #include "formula/workbook_formulas.h"
+#include "graph/areas.h"
+#include "graph/directory.h"
 #include "reader/xlsx_reader.h"
 
 static int run_read(const char *path, bool all)
@@ -17,6 +19,7 @@ static int run_read(const char *path, bool all)
     std::vector<SheetFormulas> formulas;
     std::vector<Diagnostic> refusals;
     read_formulas(workbook, formulas, refusals);
+    refuse_unresolved(workbook, read_directory(workbook), formulas, refusals);
 
     for (size_t i = 0; i < workbook.sheets.size(); i++) {
         const Sheet &sheet = workbook.sheets[i];
