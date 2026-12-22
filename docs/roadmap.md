@@ -7,7 +7,7 @@ A step starts only when the previous one meets its criterion.
 Still to try on a file saved by Excel: open `tests/workbooks/solar_plant.xlsx` in Excel, change an assumption,
 put it back, save, then add the result to the tests.
 
-## 2. Formulas: next step
+## 2. Formulas: done
 
 1. Split the text into tokens.
 2. Build the tree: operators, precedence, parentheses.
@@ -26,9 +26,12 @@ row. It is often a value typed by mistake. The calculation does not change. The 
 without assuming that the area is formatted as an Excel table: a series stops as soon as a cell is missing or
 its tree differs.
 
-## 3. Graph
+## 3. Graph: next step
 
 Calculation order, cycle detection, and the useful slice between the chosen inputs and outputs.
+
+Step 2 does not check that the defined names and the sheets of a formula exist: this step does, when it
+resolves them. The content of a defined name goes through the same reading and the same refusals as a formula.
 
 **Criterion:** the `C3` and `C4` cycle of `unsupported.xlsx` is refused with its cells named, and no formula is
 placed before those it depends on.

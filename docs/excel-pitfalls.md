@@ -15,6 +15,13 @@
 
 - A shared formula (`t="shared"`) has its text in one cell only. The others carry just the `si` number, which is
   local to the sheet.
+- A cell that follows a shared formula can push one of its references off the sheet. Excel may wrap around to the
+  other side. To be checked in Excel, refused for now.
+- Only the master cell of a shared formula gives its text: the standard says to ignore the text of the others. The
+  master is the first one, and only it carries `ref`. `mf` does not rely on that: it refuses the whole group when
+  two texts differ.
+- `ref` gives the extent of a shared formula. A cell of the group outside it is accepted for now: what Excel does
+  is to be checked.
 - An array formula (`t="array"`) is written in its first cell only. Its neighbours look like constants: they must
   be refused too, or the result is silently wrong. Only `ref` tells how far it extends: when it is missing or
   cannot be read, the workbook is rejected.

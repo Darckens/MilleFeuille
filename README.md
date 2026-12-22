@@ -71,7 +71,7 @@ The project is young: today `mf` opens a workbook and shows every value and form
 engine is being built on top. The program speaks French, like the pastry.
 
 ```
-Synthese : 8 cellules, dont 4 calculées
+Synthese : 8 cellules, dont 4 calculées, 4 formules différentes
   A2      "Couverture minimale"
   B2      1.18317265556529   =MIN(Projection!J2:J26)
 ```

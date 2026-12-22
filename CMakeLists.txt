@@ -29,10 +29,12 @@ endfunction()
 add_module(model src/model/cell_ref.cpp)
 
 add_module(formula
+  src/formula/functions.cpp
   src/formula/parser.cpp
   src/formula/reference_reader.cpp
   src/formula/tokenizer.cpp
-  src/formula/tree_writer.cpp)
+  src/formula/tree_writer.cpp
+  src/formula/workbook_formulas.cpp)
 target_link_libraries(formula PUBLIC model)
 
 add_module(reader src/reader/xlsx_reader.cpp)
@@ -43,7 +45,7 @@ target_link_libraries(messages PUBLIC model)
 
 add_executable(mf src/cli/main.cpp)
 target_compile_options(mf PRIVATE ${MILLEFEUILLE_WARNINGS})
-target_link_libraries(mf PRIVATE reader messages)
+target_link_libraries(mf PRIVATE reader formula messages)
 
 include(CTest)
 if(BUILD_TESTING)

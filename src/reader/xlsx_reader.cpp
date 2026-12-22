@@ -1,5 +1,6 @@
 #include "reader/xlsx_reader.h"
 
+#include <charconv>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -88,6 +89,14 @@ static bool read_number(const char *text, double &x)
     return end != text && *end == '\0' && std::isfinite(x);
 }
 
+// the whole text, digits only: as_int reads "abc" as 0 and "1.5" as 1, and clamps large numbers
+static bool read_whole(const char *text, int &number)
+{
+    auto [rest, error] = std::from_chars(text, text + strlen(text), number);
+    // from_chars also accepts a minus sign
+    return *text != '-' && error == std::errc() && *rest == '\0';
+}
+
 static bool read_value(pugi::xml_node c, const std::vector<std::string> &strings, Value &value)
 {
     std::string type = c.attribute("t").as_string("n");
@@ -109,8 +118,8 @@ static bool read_value(pugi::xml_node c, const std::vector<std::string> &strings
         return true;
     }
     if (type == "s") {
-        double index;
-        if (!read_number(raw, index) || index < 0 || index >= strings.size())
+        int index = 0;
+        if (!read_whole(raw, index) || size_t(index) >= strings.size())
             return false;
         value.type = ValueType::Text;
         value.text = strings[size_t(index)];
@@ -123,6 +132,12 @@ static bool read_value(pugi::xml_node c, const std::vector<std::string> &strings
         value.type = type == "b" ? ValueType::Boolean : ValueType::Number;
         return read_number(raw, value.number);
     }
+    return false;
+}
+
+static bool refuse_position(Diagnostic &problem, const Sheet &sheet, const std::string &at_fault)
+{
+    problem = {DiagnosticCode::PositionInvalid, sheet.name, 0, 0, at_fault};
     return false;
 }
 
@@ -146,7 +161,10 @@ static bool read_sheet(Archive &archive, const std::string &part,
 
     for (pugi::xml_node row_node : rows.children("row")) {
         // positions are optional: without one, a cell follows the previous one
-        row = row_node.attribute("r").as_int(row + 1);
+        std::string following = std::to_string(row + 1);
+        const char *number = row_node.attribute("r").as_string(following.c_str());
+        if (!read_whole(number, row) || row < 1 || row > last_row)
+            return refuse_position(problem, sheet, number);
         int column = 0;
 
         for (pugi::xml_node c : row_node.children("c")) {
@@ -155,11 +173,10 @@ static bool read_sheet(Archive &archive, const std::string &part,
             cell.column = column + 1;
             if (pugi::xml_attribute r = c.attribute("r")) {
                 const char *rest = read_cell_ref(r.value(), cell.row, cell.column);
-                if (!rest || *rest != '\0') {
-                    problem = {DiagnosticCode::PositionInvalid, sheet.name, 0, 0, r.value()};
-                    return false;
-                }
-            }
+                if (!rest || *rest != '\0')
+                    return refuse_position(problem, sheet, r.value());
+            } else if (cell.column > last_column)
+                return refuse_position(problem, sheet, std::to_string(cell.column));
             column = cell.column;
 
             if (!read_value(c, strings, cell.cached)) {
@@ -173,7 +190,9 @@ static bool read_sheet(Archive &archive, const std::string &part,
                 cell.kind = CellKind::Formula;
 
                 if (type == "shared") {
-                    cell.shared_group = f.attribute("si").as_int(-1);
+                    // without an exact number, the cell joins no group
+                    if (!read_whole(f.attribute("si").value(), cell.shared_group))
+                        cell.shared_group = -1;
                     if (cell.formula.empty())
                         cell.kind = CellKind::SharedFormula;
                 } else if (type != "normal") {
@@ -267,8 +286,15 @@ bool read_xlsx(const std::string &path, Workbook &workbook, Diagnostic &problem)
         index++;
     }
 
-    for (pugi::xml_node n : book.child("definedNames").children("definedName"))
-        workbook.names.push_back(
-            {n.attribute("name").value(), n.text().get(), n.attribute("localSheetId").as_int(-1)});
+    for (pugi::xml_node n : book.child("definedNames").children("definedName")) {
+        DefinedName name = {n.attribute("name").value(), n.text().get(), -1};
+        pugi::xml_attribute scope = n.attribute("localSheetId");
+        if (scope && (!read_whole(scope.value(), name.sheet) ||
+                      size_t(name.sheet) >= workbook.sheets.size())) {
+            problem = {DiagnosticCode::NameScopeInvalid, "", 0, 0, name.name};
+            return false;
+        }
+        workbook.names.push_back(name);
+    }
     return true;
 }

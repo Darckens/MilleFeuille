@@ -2,6 +2,7 @@
 #include <cstring>
 
 #include "cli/messages_fr.h"
+#include "formula/workbook_formulas.h"
 #include "reader/xlsx_reader.h"
 
 static int run_read(const char *path, bool all)
@@ -13,8 +14,13 @@ static int run_read(const char *path, bool all)
         return 1;
     }
 
-    for (const Sheet &sheet : workbook.sheets) {
-        printf("%s\n", summary(sheet).c_str());
+    std::vector<SheetFormulas> formulas;
+    std::vector<Diagnostic> refusals;
+    read_formulas(workbook, formulas, refusals);
+
+    for (size_t i = 0; i < workbook.sheets.size(); i++) {
+        const Sheet &sheet = workbook.sheets[i];
+        printf("%s\n", summary(sheet, formulas[i].trees.size()).c_str());
         if (all)
             for (const Cell &c : sheet.cells)
                 printf("%s\n", describe(c).c_str());
@@ -23,6 +29,8 @@ static int run_read(const char *path, bool all)
     if (!workbook.names.empty())
         printf("%s\n", summary(workbook.names).c_str());
     for (const Diagnostic &d : workbook.diagnostics)
+        printf("%s\n", describe(d).c_str());
+    for (const Diagnostic &d : refusals)
         printf("%s\n", describe(d).c_str());
     return 0;
 }

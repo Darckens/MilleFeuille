@@ -13,6 +13,7 @@ enum class DiagnosticCode {
     PositionInvalid,
     ValueInvalid,
     RangeInvalid,
+    NameScopeInvalid,
     // the cell is refused
     ArrayFormula,
     DataTable,
@@ -28,6 +29,8 @@ enum class DiagnosticCode {
     FormulaTooLong,
     FormulaTooDeep,
     ReferenceOutside,
+    SharedGroupInvalid,
+    FunctionUnsupported,
 };
 
 struct Diagnostic {

@@ -9,6 +9,9 @@ int main()
     Diagnostic missing = {DiagnosticCode::PartMissing, "", 0, 0, "xl/workbook.xml"};
     CHECK(describe(missing) == "pièce absente ou abîmée : xl/workbook.xml");
 
+    Diagnostic scope = {DiagnosticCode::NameScopeInvalid, "", 0, 0, "prix"};
+    CHECK(describe(scope) == "portée incomprise pour le nom prix");
+
     Diagnostic unread = {DiagnosticCode::CharacterUnexpected, "Stock", 3, 3, "", 5};
     CHECK(describe(unread) == "refus en Stock!C3 : caractère incompris en position 5");
     unread.code = DiagnosticCode::SheetNameUnclosed;
@@ -28,6 +31,23 @@ int main()
     CHECK(describe(unread) == "refus en Stock!C3 : formule de plus de 8192 caractères");
     unread.code = DiagnosticCode::ReferenceOutside;
     CHECK(describe(unread) == "refus en Stock!C3 : référence hors de la feuille");
+
+    unread.code = DiagnosticCode::SharedGroupInvalid;
+    CHECK(describe(unread) ==
+          "refus en Stock!C3 : groupe de formules partagées introuvable ou ambigu");
+    unread.code = DiagnosticCode::FunctionUnsupported;
+    unread.detail = "OFFSET";
+    CHECK(describe(unread) == "refus en Stock!C3 : fonction non gérée : OFFSET");
+
+    Sheet sheet = {"Stock", std::vector<Cell>(3)};
+    sheet.cells[1].kind = CellKind::Formula;
+    sheet.cells[2].kind = CellKind::Refused;
+    CHECK(summary(sheet, 2) == "Stock : 3 cellules, dont 2 calculées, 2 formules différentes");
+    CHECK(summary(sheet, 1) == "Stock : 3 cellules, dont 2 calculées, 1 formule différente");
+    // every formula refused: french keeps the singular for zero
+    CHECK(summary(sheet, 0) == "Stock : 3 cellules, dont 2 calculées, 0 formule différente");
+    sheet.cells.resize(1);
+    CHECK(summary(sheet, 0) == "Stock : 1 cellules, dont 0 calculées");
 
     Cell c = {2, 1, CellKind::SharedFormula, {ValueType::Boolean, 1, ""}, "", 4};
     CHECK(describe(c) == "  A2      VRAI   suit le groupe 4");

@@ -34,6 +34,7 @@ std::string describe(const Diagnostic &d)
     case DiagnosticCode::ValueInvalid: return "valeur incomprise dans " + place(d);
     case DiagnosticCode::RangeInvalid:
         return "étendue de formule absente ou incomprise dans " + place(d);
+    case DiagnosticCode::NameScopeInvalid: return "portée incomprise pour le nom " + d.detail;
     case DiagnosticCode::ArrayFormula: return "refus en " + place(d) + " : formule matricielle";
     case DiagnosticCode::DataTable: return "refus en " + place(d) + " : table de données";
     case DiagnosticCode::UnknownFormulaType:
@@ -54,6 +55,10 @@ std::string describe(const Diagnostic &d)
     case DiagnosticCode::FormulaTooDeep: return refusal_at(d, "formule trop imbriquée en");
     case DiagnosticCode::ReferenceOutside:
         return "refus en " + place(d) + " : référence hors de la feuille";
+    case DiagnosticCode::SharedGroupInvalid:
+        return "refus en " + place(d) + " : groupe de formules partagées introuvable ou ambigu";
+    case DiagnosticCode::FunctionUnsupported:
+        return "refus en " + place(d) + " : fonction non gérée : " + d.detail;
     }
     return "";
 }
@@ -88,13 +93,17 @@ std::string describe(const Cell &c)
     return line;
 }
 
-std::string summary(const Sheet &sheet)
+std::string summary(const Sheet &sheet, size_t different_formulas)
 {
     size_t formulas = 0;
     for (const Cell &c : sheet.cells)
         formulas += c.kind != CellKind::Constant;
-    return sheet.name + " : " + std::to_string(sheet.cells.size()) + " cellules, dont " +
-           std::to_string(formulas) + " calculées";
+    std::string line = sheet.name + " : " + std::to_string(sheet.cells.size()) +
+                       " cellules, dont " + std::to_string(formulas) + " calculées";
+    if (formulas != 0)
+        line += ", " + std::to_string(different_formulas) +
+                (different_formulas > 1 ? " formules différentes" : " formule différente");
+    return line;
 }
 
 std::string summary(const std::vector<DefinedName> &names)

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <compare>
 #include <string>
 #include <vector>
 
@@ -39,7 +40,8 @@ struct Reference {
     bool absolute_row = false;
     bool absolute_column = false;
 
-    bool operator==(const Reference &) const = default;
+    // also brings ==, and lets a tree be the key of a std::map
+    auto operator<=>(const Reference &) const = default;
 };
 
 struct Node {
@@ -54,7 +56,7 @@ struct Node {
     Reference from; // a cell, or the first corner of a range
     Reference to;   // the other corner of a range
 
-    bool operator==(const Node &) const = default;
+    auto operator<=>(const Node &) const = default;
 };
 
 // children come before their parent, so the root is the last node
