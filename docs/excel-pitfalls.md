@@ -43,6 +43,9 @@ Precedence, from strongest to weakest, according to
 - `LOG10(` is a function, `LOG10` alone is a cell.
 - An argument may be empty: `IF(TRUE,,5)` is 0.
 - An apostrophe is doubled in a sheet name: `'L''an 1'!A1`.
+- Inside the quotes, `'[1]Data'!A1` hides another workbook and `'Jan:Dec'!A1` a range of sheets.
+  The range of sheets also exists without quotes: `Jan:Dec!A1`.
+- A name followed by `(` or `!` is never a cell.
 - Text comparison ignores case: `"A"="a"` is true.
 - `ROUND` rounds halves away from zero: `ROUND(-2.5,0)` is -3.
 
@@ -50,5 +53,7 @@ Precedence, from strongest to weakest, according to
 
 - Excel seems to turn some results very close to zero into zero after a subtraction. To be checked in Excel
   before relying on it.
+- Excel keeps 15 significant digits of a typed number. What it does with a longer literal in a file is unknown.
+  To be checked in Excel.
 - The test workbooks were calculated by LibreOffice, with 15 digits. See
   [tests/workbooks](../tests/workbooks/README.md).
