@@ -64,6 +64,16 @@ is not obvious. A message carries no attribution trailer, such as `Co-authored-b
 
 One commit is one logical change that builds and passes the tests.
 
+## Licence of a contribution
+
+The project is under the [GPL, version 3](LICENSE), and its author may also offer it under other licences. You keep the
+rights on what you write, but both need your agreement. Write this sentence in your first pull request:
+
+> I wrote this contribution, I license it under the GPL version 3, and I allow the author of MilleFeuille to
+> distribute it under other licences too.
+
+Without it, the contribution cannot be merged.
+
 ## A step is finished when
 
 - its criterion in the [roadmap](docs/roadmap.md) is met;
