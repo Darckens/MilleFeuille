@@ -1,83 +1,93 @@
 <h1 align="center">MilleFeuille</h1>
 
 <p align="center">
-  Replay an Excel workbook over thousands of scenarios, without Excel.<br>
+  <strong>Replay an Excel workbook over thousands of scenarios, without Excel.</strong><br>
   <em>A thousand sheets, no crumbs in the results.</em>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Darckens/MilleFeuille/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Darckens/MilleFeuille/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://en.cppreference.com/w/cpp/20"><img alt="C++20" src="https://img.shields.io/badge/C%2B%2B-20-00599C?style=flat-square&logo=cplusplus&logoColor=white"></a>
+  <a href="https://cmake.org"><img alt="CMake 3.24 or later" src="https://img.shields.io/badge/CMake-3.24%2B-064F8C?style=flat-square&logo=cmake&logoColor=white"></a>
+  <a href="#taste-it"><img alt="Linux and WSL" src="https://img.shields.io/badge/Linux-and%20WSL-FCC624?style=flat-square&logo=linux&logoColor=black"></a>
+  <a href="docs/excel-pitfalls.md"><img alt="Reads .xlsx" src="https://img.shields.io/badge/reads-.xlsx-1d6f42?style=flat-square"></a>
+  <a href="docs/adr/0007-no-fast-math.md"><img alt="No -ffast-math" src="https://img.shields.io/badge/no-ffast--math-4a2a1a?style=flat-square"></a>
+  <a href="docs/roadmap.md"><img alt="Status: in the oven" src="https://img.shields.io/badge/status-in%20the%20oven-e0a04d?style=flat-square"></a>
+</p>
+
+<p align="center">
+  <a href="#the-idea">The idea</a> ·
+  <a href="#the-recipe">The recipe</a> ·
+  <a href="#taste-it">Taste it</a> ·
+  <a href="#the-cookbook">The cookbook</a> ·
+  <a href="#join-the-kitchen">Join the kitchen</a>
 </p>
 
 <p align="center">
   <img src="docs/images/millefeuille.svg" width="900" alt="A mille-feuille on a spreadsheet, with arrows: the icing is the gridlines, one feuille is one sheet, the crème is C++, the plate is a circular reference. A skeleton waits for Excel to recalculate, and a chef refuses to cook OFFSET.">
 </p>
 
+## The idea
+
 A *mille-feuille* is a French pastry. Its name means "a thousand sheets", which is also a fair description of
 the workbook your team depends on.
 
-MilleFeuille reads that `.xlsx` file, translates its formulas to C++ and compiles a program that runs the
-calculation in parallel. A formula it does not support is refused with its cell and the reason, never calculated
-approximately.
+That workbook gives one answer for one set of assumptions. The interesting question is often what happens with a
+hundred thousand of them. MilleFeuille is a compiler for that question: it takes the `.xlsx` file as it is,
+translates its formulas to C++, and builds a native program that replays the calculation on every scenario.
 
-## Is it baked yet?
+- **The same results as Excel.** The values saved in the workbook are the reference, and the order of the
+  calculations is never changed to go faster.
+- **A refusal rather than a guess.** An unsupported formula is named, with its cell and the reason. It is never
+  calculated approximately.
+- **Formulas become loops.** Five hundred cells filled down a column are one formula, so they become one loop.
+- **Your workbook stays yours.** It is read, never modified, and nothing leaves your machine.
 
-Not quite. Today it reads a workbook and shows what it holds. It does not calculate anything yet.
+## The recipe
 
-| Step | State |
-|---|---|
-| Read sheets, cells, formulas and names | done |
-| Understand formulas | next |
-| Order the calculations | to do |
-| Generate the C++ | to do |
-| Replay scenarios in parallel | to do |
+<p align="center">
+  <img src="docs/images/recipe.svg" width="900" alt="Five steps: read the xlsx file, understand each formula as a tree, order the cells by who needs whom, whisk them into loops of C++, serve all scenarios at once.">
+</p>
 
-The [roadmap](docs/roadmap.md) gives the criterion each step must meet.
+The secret is in step 2. References are stored relative to the cell that holds them, so these two formulas are
+the same one:
 
-## Build
+```
+C3   =C2*(1-$E$1)+A3-B3
+C4   =C3*(1-$E$1)+A4-B4
+```
 
-On Debian, Ubuntu or WSL, with CMake 3.24 or later and a C++20 compiler:
+## Taste it
+
+On Debian, Ubuntu or WSL:
 
 ```
 sudo apt install build-essential cmake python3
-cmake --preset release
-cmake --build --preset release
+cmake --preset release && cmake --build --preset release
+./build/release/mf read tests/workbooks/solar_plant.xlsx --all
 ```
 
-## Use
-
-The program speaks French, like the pastry. The workbook is never modified.
+The project is young: today `mf` opens a workbook and shows every value and formula in it, and the calculation
+engine is being built on top. The program speaks French, like the pastry.
 
 ```
-$ ./build/release/mf read tests/workbooks/solar_plant.xlsx
-Hypotheses : 33 cellules, dont 0 calculées
-Projection : 260 cellules, dont 249 calculées
 Synthese : 8 cellules, dont 4 calculées
-12 noms définis
-```
-
-`--all` lists each cell with its value and its formula:
-
-```
   A2      "Couverture minimale"
   B2      1.18317265556529   =MIN(Projection!J2:J26)
 ```
 
-What it cannot handle, it says:
+## The cookbook
 
-```
-refus en Dernière!A1 : formule matricielle
-```
+<p align="center">
+  <a href="docs/architecture.md"><img src="docs/images/card-architecture.svg" width="24%" alt="Architecture: who may know whom"></a>
+  <a href="docs/roadmap.md"><img src="docs/images/card-roadmap.svg" width="24%" alt="Roadmap: where it is going"></a>
+  <a href="docs/excel-pitfalls.md"><img src="docs/images/card-pitfalls.svg" width="24%" alt="Excel pitfalls: where Excel bites"></a>
+  <a href="docs/adr/README.md"><img src="docs/images/card-decisions.svg" width="24%" alt="Decision records: the recipe book"></a>
+</p>
 
-## Not on the menu
+## Join the kitchen
 
-VBA, `OFFSET`, `INDIRECT`, circular references, graphical interface.
+[CONTRIBUTING.md](CONTRIBUTING.md) holds the house rules, and [SECURITY.md](.github/SECURITY.md) says how to report
+a security problem. No licence has been chosen yet: all rights reserved.
 
-## In the kitchen
-
-| Folder | Holds |
-|---|---|
-| `src/model` | the shared structures |
-| `src/reader` | the `.xlsx` reader |
-| `src/cli` | the `mf` command and its messages |
-| `tests` | the tests and their [workbooks](tests/workbooks/README.md) |
-| `docs` | [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), [Excel pitfalls](docs/excel-pitfalls.md) and [decision records](docs/adr/README.md) |
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) to take part, and [SECURITY.md](.github/SECURITY.md) to report a security
-problem. No licence has been chosen yet: all rights reserved.
+<p align="center"><em>No spreadsheet was harmed in the making of this software.</em></p>
