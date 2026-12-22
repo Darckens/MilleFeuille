@@ -20,6 +20,10 @@
   cannot be read, the workbook is rejected.
 - A data table (`t="dataTable"`) looks the same. The file records its input cells (`r1`, `r2`): scenarios could
   be read from them one day.
+- The limit of 8192 characters is applied to the text in the file. Excel may apply it to the typed formula, which
+  is shorter when the file adds prefixes such as `_xlfn.`. To be checked in Excel.
+- The canonical text of `write_tree` can be longer than the original: `1E9` becomes `1e+09`. A formula close to the
+  limit may be refused when read again.
 
 ## The grammar
 
@@ -51,8 +55,9 @@ Precedence, from strongest to weakest, according to
 
 ## Calculations
 
-- Excel seems to turn some results very close to zero into zero after a subtraction. To be checked in Excel
-  before relying on it.
+- Excel seems to turn some results very close to zero into zero after a final subtraction. Enclosing
+  parentheses are reported to disable it: `=1*(0.5-0.4-0.1)` and `=(0.5-0.4-0.1)` against `=0.5-0.4-0.1`. To be
+  checked in Excel before relying on it.
 - Excel keeps 15 significant digits of a typed number. What it does with a longer literal in a file is unknown.
   To be checked in Excel.
 - The test workbooks were calculated by LibreOffice, with 15 digits. See

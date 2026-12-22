@@ -2,6 +2,9 @@
 
 #include <string>
 
+const int last_row = 1048576;
+const int last_column = 16384;
+
 struct Range {
     int top = 0, left = 0, bottom = 0, right = 0;
 };
