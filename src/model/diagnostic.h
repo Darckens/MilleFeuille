@@ -39,6 +39,16 @@ enum class DiagnosticCode {
     CircularReference,
     MoreCycles, // no cell: how many are not reported
     TooManyReads,
+    // a place chosen as an input or an output; detail holds its text when there is no cell
+    PlaceUnknown,
+    PlaceNotOne,
+    InputInArray,
+    InputTwice,
+    OutputInArray,
+    OutputTwice,
+    OutputNoFormula,
+    OutputIsInput,
+    OutputBlocked,
 };
 
 struct Diagnostic {

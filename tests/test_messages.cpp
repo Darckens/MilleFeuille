@@ -68,6 +68,49 @@ int main()
     CHECK(order_summary(1, 1) == "1 formule prête à calculer, 1 bloquée par un refus");
     CHECK(order_summary(0, 0) == "0 formule prête à calculer");
 
+    Diagnostic unknown = {DiagnosticCode::PlaceUnknown, "", 0, 0, "prx"};
+    CHECK(describe_place(true, unknown) == "entrée inconnue : prx");
+    CHECK(describe_place(false, unknown) == "sortie inconnue : prx");
+    Diagnostic wide = {DiagnosticCode::PlaceNotOne, "", 0, 0, "B3"};
+    CHECK(describe_place(true, wide) ==
+          "entrée refusée : B3 : une seule cellule attendue, avec sa feuille");
+    Diagnostic chosen = {DiagnosticCode::InputInArray, "Stock", 2, 1, ""};
+    CHECK(describe(chosen) ==
+          "entrée refusée : Stock!A2 : partie d'une matrice ou d'une table de données");
+    chosen.code = DiagnosticCode::OutputInArray;
+    CHECK(describe(chosen) ==
+          "sortie refusée : Stock!A2 : partie d'une matrice ou d'une table de données");
+    chosen.code = DiagnosticCode::InputTwice;
+    CHECK(describe(chosen) == "entrée refusée : Stock!A2 : donnée deux fois");
+    chosen.code = DiagnosticCode::OutputTwice;
+    CHECK(describe(chosen) == "sortie refusée : Stock!A2 : donnée deux fois");
+    chosen.code = DiagnosticCode::OutputNoFormula;
+    CHECK(describe(chosen) == "sortie refusée : Stock!A2 : pas de formule");
+    chosen.code = DiagnosticCode::OutputIsInput;
+    CHECK(describe(chosen) == "sortie refusée : Stock!A2 : aussi une entrée");
+    chosen.code = DiagnosticCode::OutputBlocked;
+    CHECK(describe(chosen) == "refus : la sortie Stock!A2 dépend d'une cellule refusée");
+
+    CHECK(input_line("prix", "Hypotheses", 3, 2, false, false) == "entrée prix : Hypotheses!B3");
+    CHECK(input_line("", "Hypotheses", 3, 2, false, false) == "entrée Hypotheses!B3");
+    CHECK(input_line("", "Stock", 1, 1, true, false) == "entrée Stock!A1 : remplace une formule");
+    CHECK(input_line("prix", "Stock", 1, 1, true, false) ==
+          "entrée prix : Stock!A1, remplace une formule");
+    CHECK(input_line("", "Stock", 9, 3, false, true) == "entrée Stock!C9 : cellule vide");
+    CHECK(input_line("prix", "Stock", 9, 3, false, true) == "entrée prix : Stock!C9, cellule vide");
+    CHECK(output_line("", "Synthese", 1, 2) == "sortie Synthese!B1");
+    CHECK(output_line("van", "Synthese", 1, 2) == "sortie van : Synthese!B1");
+    CHECK(idle_warning("prix") == "attention : prix ne change aucune sortie");
+    CHECK(slice_summary(101, 124, 28) == "101 formules à recalculer à chaque scénario\n"
+                                         "124 formules à calculer une seule fois\n"
+                                         "28 formules inutiles");
+    CHECK(slice_summary(0, 1, 1) == "0 formule à recalculer à chaque scénario\n"
+                                    "1 formule à calculer une seule fois\n"
+                                    "1 formule inutile");
+    CHECK(slice_summary(2, 0, 0) == "2 formules à recalculer à chaque scénario\n"
+                                    "0 formule à calculer une seule fois\n"
+                                    "0 formule inutile");
+
     Sheet sheet = {"Stock", std::vector<Cell>(3)};
     sheet.cells[1].kind = CellKind::Formula;
     sheet.cells[2].kind = CellKind::Refused;

@@ -14,6 +14,7 @@ add_check(calls formula reader)
 add_check(formulas formula reader)
 add_check(areas graph reader)
 add_check(order graph reader)
+add_check(slice graph reader)
 
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
@@ -22,6 +23,9 @@ if(Python3_FOUND)
             $<TARGET_FILE:mf> ${CMAKE_CURRENT_SOURCE_DIR}/workbooks/unusual.xlsx)
   add_test(NAME damaged_numbers
     COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/damaged_numbers.py $<TARGET_FILE:mf>)
+  add_test(NAME slice_command
+    COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/slice_command.py $<TARGET_FILE:mf>
+            ${CMAKE_CURRENT_SOURCE_DIR}/workbooks)
   add_test(NAME scripts COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/test_scripts.py)
   add_test(NAME layers
     COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/scripts/check_layers.py ${PROJECT_SOURCE_DIR}/src)

@@ -21,5 +21,13 @@ int main()
     CHECK(read_range("B2", a) && a.top == 2 && a.bottom == 2);
     CHECK(!read_range("A1:", a) && !read_range("A1;B2", a) && !read_range("A1:B2:C3", a));
 
+    // B2:C3 against each corner, then one row or column away on each side
+    const Range middle = {2, 2, 3, 3};
+    for (const Range &near : {Range{1, 1, 2, 2}, Range{3, 3, 4, 4}, Range{1, 3, 2, 4}, middle})
+        CHECK(overlap(middle, near) && overlap(near, middle));
+    for (const Range &far :
+         {Range{1, 2, 1, 3}, Range{4, 2, 4, 3}, Range{2, 1, 3, 1}, Range{2, 4, 3, 4}})
+        CHECK(!overlap(middle, far) && !overlap(far, middle));
+
     return report();
 }

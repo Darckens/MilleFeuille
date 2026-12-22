@@ -77,6 +77,22 @@ Synthese : 8 cellules, dont 4 calculées, 4 formules différentes
   B2      1.18317265556529   =MIN(Projection!J2:J26)
 ```
 
+Name the ingredients that change and the dish you want, and `mf` sorts the formulas: those to cook again for each
+scenario, those to cook once, and those to leave in the cupboard.
+
+```
+./build/release/mf slice tests/workbooks/solar_plant.xlsx --in prix --in indexation --out 'Synthese!B1'
+```
+
+```
+entrée prix : Hypotheses!B3
+entrée indexation : Hypotheses!B4
+sortie Synthese!B1
+101 formules à recalculer à chaque scénario
+124 formules à calculer une seule fois
+28 formules inutiles
+```
+
 ## The cookbook
 
 <p align="center">

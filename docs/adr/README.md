@@ -21,6 +21,7 @@ replaces it, and the old one stays with its new status.
 | [0013](0013-the-tree-accepts-any-function.md) | The tree accepts any function |
 | [0014](0014-defined-names-stand-for-cells-or-constants.md) | Defined names stand for cells or constants |
 | [0015](0015-one-node-for-each-cell.md) | The graph has one node for each cell |
+| [0016](0016-inputs-and-outputs-on-the-command-line.md) | Inputs and outputs are chosen on the command line |
 | [0017](0017-the-gpl-licence.md) | The GPL licence |
 
 Add a record when a choice is made that a newcomer could reasonably reopen.

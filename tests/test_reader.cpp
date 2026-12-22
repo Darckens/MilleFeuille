@@ -99,7 +99,10 @@ static void test_unusual()
 
     CHECK(t.sheets[0].spills.empty() && t.sheets[2].spills.size() == 2);
     if (t.sheets[2].spills.size() == 2) {
-        const Range &array = t.sheets[2].spills[0], &table = t.sheets[2].spills[1];
+        const Range &array = t.sheets[2].spills[0].range, &table = t.sheets[2].spills[1].range;
+        // the cells that hold them
+        CHECK(t.sheets[2].spills[0].row == 1 && t.sheets[2].spills[0].column == 1);
+        CHECK(t.sheets[2].spills[1].row == 1 && t.sheets[2].spills[1].column == 3);
         CHECK(array.top == 1 && array.left == 1 && array.bottom == 2 && array.right == 1);
         CHECK(table.top == 1 && table.left == 3 && table.bottom == 2 && table.right == 3);
     }
