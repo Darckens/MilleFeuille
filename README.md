@@ -12,6 +12,7 @@
   <a href="#taste-it"><img alt="Linux and WSL" src="https://img.shields.io/badge/Linux-and%20WSL-FCC624?style=flat-square&logo=linux&logoColor=black"></a>
   <a href="docs/excel-pitfalls.md"><img alt="Reads .xlsx" src="https://img.shields.io/badge/reads-.xlsx-1d6f42?style=flat-square"></a>
   <a href="docs/adr/0007-no-fast-math.md"><img alt="No -ffast-math" src="https://img.shields.io/badge/no-ffast--math-4a2a1a?style=flat-square"></a>
+  <a href="LICENSE"><img alt="GPL-3.0 licence" src="https://img.shields.io/badge/licence-GPL--3.0-6b8e23?style=flat-square"></a>
   <a href="docs/roadmap.md"><img alt="Status: in the oven" src="https://img.shields.io/badge/status-in%20the%20oven-e0a04d?style=flat-square"></a>
 </p>
 
@@ -88,6 +89,10 @@ Synthese : 8 cellules, dont 4 calculées, 4 formules différentes
 ## Join the kitchen
 
 [CONTRIBUTING.md](CONTRIBUTING.md) holds the house rules, and [SECURITY.md](.github/SECURITY.md) says how to report
-a security problem. No licence has been chosen yet: all rights reserved.
+a security problem.
+
+Copyright (C) 2026 Ibrahim BENKHERFELLAH. The code is under the
+[GNU General Public License, version 3](LICENSE): use it, change it, share it, and keep the recipe open. It comes
+without any warranty.
 
 <p align="center"><em>No spreadsheet was harmed in the making of this software.</em></p>

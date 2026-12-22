@@ -21,11 +21,11 @@ replaces it, and the old one stays with its new status.
 | [0013](0013-the-tree-accepts-any-function.md) | The tree accepts any function |
 | [0014](0014-defined-names-stand-for-cells-or-constants.md) | Defined names stand for cells or constants |
 | [0015](0015-one-node-for-each-cell.md) | The graph has one node for each cell |
+| [0017](0017-the-gpl-licence.md) | The GPL licence |
 
 Add a record when a choice is made that a newcomer could reasonably reopen.
 
 ## Still open
 
-- **The licence.** Without a `LICENSE` file, nobody has the right to reuse the code.
 - **The C++ compiler on the user's machine.** The generated program must be compiled somewhere: require a
   compiler, embed one, or deliver a binary that is ready to run.

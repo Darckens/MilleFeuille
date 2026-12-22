@@ -57,7 +57,7 @@ Read scenarios from a CSV file and run them by blocks, with SIMD and several cor
 
 ## 6. Measurement
 
-Compare on the same workbook: an Excel data table, Analytic Solver, MilleFeuille. Publish the method, the
+Compare on the same workbook: an Excel data table, a commercial solver, MilleFeuille. Publish the method, the
 machine and the files.
 
 **Criterion:** someone else can repeat the measurement.
