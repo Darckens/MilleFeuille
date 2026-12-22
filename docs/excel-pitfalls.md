@@ -9,7 +9,11 @@
 - A formatted text is split into `<r>` runs. The `<rPh>` elements are phonetic hints, to be ignored.
 - pugixml drops a text made only of spaces by default, hence the `parse_ws_pcdata_single` option.
 - The `r="A1"` positions are optional on rows and cells.
-- A chart sheet counts in `localSheetId`, even though it holds no cell.
+- A chart sheet counts in `localSheetId`, even though it holds no cell. The same goes for the macro and dialog sheets,
+  which `mf` does not read. A formula that reads a sheet of these kinds is refused: its cells would pass for empty ones.
+- `fullPrecision="0"` or `"false"` on `calcPr`, in `workbook.xml`, is the option "Set precision as displayed": Excel
+  calculates with the values rounded as they are displayed. `mf` rejects such a workbook, and any value of this setting
+  that it does not understand.
 
 ## Formulas in the file
 
@@ -81,6 +85,15 @@ Precedence, from strongest to weakest, according to
 - Excel seems to turn some results very close to zero into zero after a final subtraction. Enclosing
   parentheses are reported to disable it: `=1*(0.5-0.4-0.1)` and `=(0.5-0.4-0.1)` against `=0.5-0.4-0.1`. To be
   checked in Excel before relying on it.
+- A negative number to a power that is not an integer, `(-8)^0.5` or `(-8)^(1/3)`: what Excel gives is to be checked in
+  Excel. A generated program stops rather than print a result that depends on it.
+- A result between 0 and 2.2E-308, too small for a normal number: Excel has no subnormal number, but what it gives
+  instead, probably 0, is to be checked in Excel. A generated program stops here too.
+- `0^0` is `#NUM!`, 0 to a negative power is `#DIV/0!`, and a result too large is `#NUM!`.
+- With two errors in an operation, the left one wins.
+- A formula that only names an empty cell gives 0. One that only names a boolean, or puts `+` before it, gives the
+  boolean, whereas `--TRUE` is 1.
+- Excel has no negative zero: it is printed 0.
 - Excel keeps 15 significant digits of a typed number. What it does with a longer literal in a file is unknown.
   To be checked in Excel.
 - The test workbooks were calculated by LibreOffice, with 15 digits. See

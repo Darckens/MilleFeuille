@@ -182,6 +182,22 @@ static bool read_sheet(Archive &archive, const std::string &part,
     return all_different(places, sheet, problem);
 }
 
+// excel can calculate with the values rounded as they are displayed: mf cannot
+static bool check_precision(pugi::xml_node book, Diagnostic &problem)
+{
+    for (pugi::xml_node n : book.children("calcPr")) {
+        std::string full = n.attribute("fullPrecision").as_string("1");
+        if (full == "1" || full == "true")
+            continue;
+        if (full == "0" || full == "false")
+            problem = {DiagnosticCode::PrecisionAsDisplayed, "", 0, 0, ""};
+        else
+            problem = {DiagnosticCode::SettingInvalid, "", 0, 0, "fullPrecision=\"" + full + "\""};
+        return false;
+    }
+    return true;
+}
+
 bool read_xlsx(const std::string &path, Workbook &workbook, Diagnostic &problem)
 {
     workbook = Workbook();
@@ -217,6 +233,8 @@ bool read_xlsx(const std::string &path, Workbook &workbook, Diagnostic &problem)
     }
 
     pugi::xml_node book = xml.child("workbook");
+    if (!check_precision(book, problem))
+        return false;
     for (pugi::xml_node n : book.child("sheets").children("sheet"))
         workbook.sheets.push_back({n.attribute("name").value(), {}});
     if (workbook.sheets.empty()) {
@@ -233,7 +251,8 @@ bool read_xlsx(const std::string &path, Workbook &workbook, Diagnostic &problem)
         }
         // a chart sheet stays empty but keeps its index
         const Link &link = found->second;
-        if (ends_with(link.type, "/worksheet") &&
+        workbook.sheets[index].is_worksheet = ends_with(link.type, "/worksheet");
+        if (workbook.sheets[index].is_worksheet &&
             !read_sheet(archive, link.target, strings, index, workbook, problem))
             return false;
         index++;

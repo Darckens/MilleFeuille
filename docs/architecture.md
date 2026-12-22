@@ -19,9 +19,10 @@ flowchart LR
 | `reader` | an `.xlsx` file | a `Workbook`: cells, raw formulas, spills of refused arrays, names, diagnostics | done |
 | `formula` | the formulas of a `Workbook` | the trees of each sheet, each different one once, and the refusals | done |
 | `graph` | the trees | the calculation order, reduced to what links inputs to outputs | done |
-| `codegen` | the graph | C++ | to do |
+| `codegen` | the slice and its trees | the text of a C++ program | numbers, cells and operators |
+| `runtime` | | the C++ copied into each generated program: values, operators, arguments, printing | same |
 | `batch` | scenarios | the run by blocks, embedded in the generated program | to do |
-| `cli` | the command line | what is printed and the exit code | `read` and `slice` commands |
+| `cli` | the command line | what is printed and the exit code | `read`, `slice` and `build` commands |
 
 ## Who may know whom
 
@@ -35,14 +36,19 @@ flowchart BT
     cli --> formula
     cli --> graph
     cli --> codegen
+    codegen -. text .-> runtime
 ```
 
 - Each module is a CMake library and declares its dependencies in `CMakeLists.txt`. The `layers` test checks
   every `#include` against this diagram.
 - `formula` knows nothing about files. It is tested with plain strings.
 - pugixml and miniz stay inside `reader`. No header of the project includes them.
-- Only `cli` prints and picks the exit code: 0 when all is well, 1 when the workbook cannot be read or `mf slice`
-  refuses, 2 when the command is wrong.
+- `runtime` includes only the standard library, and no module includes it. CMake puts its text in `codegen`, which
+  copies it into each program.
+- `codegen` returns a text. `cli` writes the file and calls the compiler.
+- Only `cli` prints and picks the exit code: 0 when all is well, 1 when the workbook cannot be read, `mf` refuses or the
+  compilation fails, 2 when the command is wrong. A generated program uses the same codes: 1 when it does not know the
+  result, 2 when its arguments are wrong.
 - Every text shown to the user is in `src/cli/messages_fr.cpp`. The other modules report codes.
 
 ## The central idea
@@ -52,7 +58,19 @@ References are stored **relative to the cell that holds them**. In a column that
 
 - A shared formula is read without rewriting any text.
 - A filled column is found by comparing trees, even when the file does not declare it as shared.
-- `codegen` can write one loop instead of one line of C++ per cell.
+- `codegen` writes one function for each different tree, and one short line for each cell. One loop for a filled column
+  will come with the batches.
+
+## The generated program
+
+Each cell that is read or calculated has a slot in an array of values, the inputs first. The program fills the
+constants, reads its arguments, calls `once` then `live`, and prints the outputs.
+
+- No text of the workbook is written in the C++, not even in a comment: the places that the program prints are lists of
+  byte values.
+- `mf build` replaces a file only when its first line says that `mf` wrote it.
+- The compiler gets no option that relaxes floating point, and `-ffp-contract=off`, see
+  [record 0007](adr/0007-no-fast-math.md).
 
 ## Two kinds of failure
 
@@ -75,7 +93,16 @@ Every refusal of a cell must happen before `read_order`: one made later would no
   formulas read areas hundreds of columns wide may be refused for it. `mf slice` has the same limit on the columns
   that hold inputs: with inputs in 1,000 columns, about 100,000 formulas that read them all.
 - The whole workbook is loaded in memory.
+- Excel's rule on results very close to zero after a final subtraction is not applied, see
+  [excel-pitfalls.md](excel-pitfalls.md): `0.5-0.4-0.1` gives `-2.77555756156289e-17`.
+- Compiling is slow for a large slice. Measured with gcc 14: about 40 s and 600 MB for 100,000 formulas of two filled
+  columns, 11 s and 348 MB for 4,000 formulas that all differ, 57 s and 837 MB for 20,000 in a chain. A few hundred
+  formulas with thousands of terms each may take more than 2 GB. `mf build` refuses a slice whose formulas read more than
+  two million cells in all.
+- A formula that was never calculated has no saved value: it cannot be an input of `mf build`.
 - `_x000D_` escapes in texts are not decoded.
+- A workbook that calculates with the precision as displayed is rejected. A formula, a name or a place that reads a sheet
+  without cells, a chart for example, is refused.
 - ISO dates (`t="d"`) and files with prefixed tags (`x:worksheet`) are rejected with a message.
 - The `date1904` option of the workbook is not read. It must be handled before any date function.
 - Texts of the workbook are printed as they are, control characters included. A terminal may interpret them.

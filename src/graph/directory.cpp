@@ -10,6 +10,54 @@ int find_sheet(const Directory &directory, const std::string &name)
     return found == directory.sheets.end() ? -1 : found->second;
 }
 
+// the name as the formula writes it
+static std::string written_name(const Node &node)
+{
+    return node.sheet.empty() ? node.text : node.sheet + "!" + node.text;
+}
+
+// excel ignores the case of all letters and mf of the ascii ones only: a name of the sheet under
+// another spelling would hide the one of the whole workbook
+static bool may_have_own(const Directory &directory, int sheet, const std::string &name)
+{
+    std::string letters = ascii_key(name);
+    // as long as the name when all of it is ascii, and then the lookup has ignored its case
+    return letters.size() != name.size() && directory.accented.count({sheet, letters}) != 0;
+}
+
+static const NameTarget *refuse(Diagnostic &problem, DiagnosticCode code, const std::string &detail)
+{
+    problem.code = code;
+    problem.detail = detail;
+    problem.position = 0;
+    return nullptr;
+}
+
+const NameTarget *find_name(const Directory &directory, const Node &node, int sheet,
+                            Diagnostic &problem)
+{
+    int scope = sheet;
+
+    if (!node.sheet.empty()) {
+        scope = find_sheet(directory, node.sheet);
+        if (scope == -1)
+            return refuse(problem, DiagnosticCode::SheetUnknown, node.sheet);
+    }
+    std::string key = upper_case(node.text);
+    auto found = directory.names.find({scope, key});
+    // a name written without a sheet may belong to the whole workbook
+    if (found == directory.names.end() && node.sheet.empty()) {
+        if (may_have_own(directory, sheet, node.text))
+            return refuse(problem, DiagnosticCode::NameUnsupported, written_name(node));
+        found = directory.names.find({-1, key});
+    }
+    if (found == directory.names.end())
+        return refuse(problem, DiagnosticCode::NameUnknown, written_name(node));
+    if (found->second.kind == NameKind::Unsupported)
+        return refuse(problem, DiagnosticCode::NameUnsupported, written_name(node));
+    return &found->second;
+}
+
 bool locate_node(const Node &node, int row, int column, Range &range)
 {
     // a cell has one corner only
@@ -95,6 +143,8 @@ Directory read_directory(const Workbook &workbook)
             directory.sheets.insert({upper_case(workbook.sheets[i].name), int(i)});
         if (!added)
             found->second = -1;
+        if (!workbook.sheets[i].is_worksheet)
+            directory.others.insert({int(i), workbook.sheets[i].name});
     }
     for (const DefinedName &name : workbook.names) {
         auto [found, added] = directory.names.insert(

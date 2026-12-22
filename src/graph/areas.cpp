@@ -10,6 +10,17 @@ static bool refuse(Diagnostic &problem, DiagnosticCode code, const std::string &
     return false;
 }
 
+// a sheet without cells must not pass for one whose cells are empty
+static bool add_area(const Directory &directory, const Area &area, std::vector<Area> &areas,
+                     Diagnostic &problem)
+{
+    auto other = directory.others.find(area.sheet);
+    if (other != directory.others.end())
+        return refuse(problem, DiagnosticCode::SheetNotWorksheet, other->second);
+    areas.push_back(area);
+    return true;
+}
+
 static bool add_reference(const Directory &directory, const Node &node, int sheet, int row,
                           int column, std::vector<Area> &areas, Diagnostic &problem)
 {
@@ -19,52 +30,16 @@ static bool add_reference(const Directory &directory, const Node &node, int shee
         return refuse(problem, DiagnosticCode::SheetUnknown, node.sheet);
     if (!locate_node(node, row, column, area.range))
         return refuse(problem, DiagnosticCode::ReferenceOutside);
-    areas.push_back(area);
-    return true;
-}
-
-// the name as the formula writes it
-static std::string written_name(const Node &node)
-{
-    return node.sheet.empty() ? node.text : node.sheet + "!" + node.text;
-}
-
-// excel ignores the case of all letters and mf of the ascii ones only: a name of the sheet under
-// another spelling would hide the one of the whole workbook
-static bool may_have_own(const Directory &directory, int sheet, const std::string &name)
-{
-    std::string letters = ascii_key(name);
-    // as long as the name when all of it is ascii, and then the lookup has ignored its case
-    return letters.size() != name.size() && directory.accented.count({sheet, letters}) != 0;
+    return add_area(directory, area, areas, problem);
 }
 
 static bool add_name(const Directory &directory, const Node &node, int sheet,
                      std::vector<Area> &areas, Diagnostic &problem)
 {
-    int scope = sheet;
-
-    if (!node.sheet.empty()) {
-        scope = find_sheet(directory, node.sheet);
-        if (scope == -1)
-            return refuse(problem, DiagnosticCode::SheetUnknown, node.sheet);
-    }
-    std::string key = upper_case(node.text);
-    auto found = directory.names.find({scope, key});
-    // a name written without a sheet may belong to the whole workbook
-    if (found == directory.names.end() && node.sheet.empty()) {
-        if (may_have_own(directory, sheet, node.text))
-            return refuse(problem, DiagnosticCode::NameUnsupported, written_name(node));
-        found = directory.names.find({-1, key});
-    }
-    if (found == directory.names.end())
-        return refuse(problem, DiagnosticCode::NameUnknown, written_name(node));
-
-    const NameTarget &target = found->second;
-    if (target.kind == NameKind::Unsupported)
-        return refuse(problem, DiagnosticCode::NameUnsupported, written_name(node));
-    if (target.kind == NameKind::Cells)
-        areas.push_back(target.area);
-    return true;
+    const NameTarget *target = find_name(directory, node, sheet, problem);
+    if (target && target->kind == NameKind::Cells)
+        return add_area(directory, target->area, areas, problem);
+    return target != nullptr;
 }
 
 bool add_node(const Directory &directory, const Node &node, int sheet, int row, int column,

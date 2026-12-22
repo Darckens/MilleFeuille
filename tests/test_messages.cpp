@@ -91,15 +91,40 @@ int main()
     chosen.code = DiagnosticCode::OutputBlocked;
     CHECK(describe(chosen) == "refus : la sortie Stock!A2 dépend d'une cellule refusée");
 
-    CHECK(input_line("prix", "Hypotheses", 3, 2, false, false) == "entrée prix : Hypotheses!B3");
-    CHECK(input_line("", "Hypotheses", 3, 2, false, false) == "entrée Hypotheses!B3");
-    CHECK(input_line("", "Stock", 1, 1, true, false) == "entrée Stock!A1 : remplace une formule");
-    CHECK(input_line("prix", "Stock", 1, 1, true, false) ==
+    CHECK(input_line("prix : Hypotheses!B3", true, false, false) == "entrée prix : Hypotheses!B3");
+    CHECK(input_line("Hypotheses!B3", false, false, false) == "entrée Hypotheses!B3");
+    CHECK(input_line("Stock!A1", false, true, false) == "entrée Stock!A1 : remplace une formule");
+    CHECK(input_line("prix : Stock!A1", true, true, false) ==
           "entrée prix : Stock!A1, remplace une formule");
-    CHECK(input_line("", "Stock", 9, 3, false, true) == "entrée Stock!C9 : cellule vide");
-    CHECK(input_line("prix", "Stock", 9, 3, false, true) == "entrée prix : Stock!C9, cellule vide");
-    CHECK(output_line("", "Synthese", 1, 2) == "sortie Synthese!B1");
-    CHECK(output_line("van", "Synthese", 1, 2) == "sortie van : Synthese!B1");
+    CHECK(input_line("Stock!C9", false, false, true) == "entrée Stock!C9 : cellule vide");
+    CHECK(input_line("prix : Stock!C9", true, false, true) ==
+          "entrée prix : Stock!C9, cellule vide");
+    CHECK(output_line("Synthese!B1") == "sortie Synthese!B1");
+    CHECK(place_name("", "Synthese", 1, 2) == "Synthese!B1");
+    CHECK(place_name("van", "Synthese", 1, 2) == "van : Synthese!B1");
+
+    CHECK(compiler_lost("c++", "plant.cpp") ==
+          "impossible de savoir si c++ a réussi, le code reste dans plant.cpp");
+
+    Diagnostic displayed = {DiagnosticCode::PrecisionAsDisplayed, "", 0, 0, ""};
+    CHECK(describe(displayed) ==
+          "classeur calculé avec la précision affichée : mf donnerait d'autres résultats");
+    Diagnostic setting = {DiagnosticCode::SettingInvalid, "", 0, 0, "fullPrecision=\"2\""};
+    CHECK(describe(setting) == "réglage incompris : fullPrecision=\"2\"");
+    Diagnostic chart = {DiagnosticCode::SheetNotWorksheet, "Stock", 3, 3, "Dessin"};
+    CHECK(describe(chart) == "refus en Stock!C3 : pas une feuille de calcul : Dessin");
+    Diagnostic drawn = {DiagnosticCode::PlaceNotWorksheet, "", 0, 0, "Dessin!A1"};
+    CHECK(describe_place(true, drawn) ==
+          "entrée refusée : Dessin!A1 : pas dans une feuille de calcul");
+
+    Diagnostic later = {DiagnosticCode::NotGenerated, "Stock", 3, 3, ""};
+    CHECK(describe(later) == "refus en Stock!C3 : mf ne sait pas encore calculer cette cellule");
+    later.detail = "SUM";
+    CHECK(describe(later) ==
+          "refus en Stock!C3 : mf ne sait pas encore calculer cette cellule : SUM");
+    CHECK(arguments_expected({"Stock!A1", "prix : Stock!B1"}) ==
+          "arguments attendus : aucun, ou un nombre pour chaque entrée, dans l'ordre\n"
+          "  Stock!A1\n  prix : Stock!B1");
     CHECK(idle_warning("prix") == "attention : prix ne change aucune sortie");
     CHECK(slice_summary(101, 124, 28) == "101 formules à recalculer à chaque scénario\n"
                                          "124 formules à calculer une seule fois\n"

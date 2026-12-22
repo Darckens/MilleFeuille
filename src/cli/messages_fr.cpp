@@ -7,7 +7,8 @@
 std::string usage()
 {
     return "usage : mf read classeur.xlsx [--all]\n"
-           "        mf slice classeur.xlsx --in cellule_ou_nom --out cellule_ou_nom";
+           "        mf slice classeur.xlsx --in cellule_ou_nom --out cellule_ou_nom\n"
+           "        mf build classeur.xlsx --in cellule_ou_nom --out cellule_ou_nom -o programme";
 }
 
 static std::string place(const Diagnostic &d)
@@ -43,6 +44,9 @@ std::string describe(const Diagnostic &d)
         return "étendue de formule absente ou incomprise dans " + place(d);
     case DiagnosticCode::NameScopeInvalid: return "portée incomprise pour le nom " + d.detail;
     case DiagnosticCode::CellTwice: return "refus en " + place(d) + " : cellule présente deux fois";
+    case DiagnosticCode::PrecisionAsDisplayed:
+        return "classeur calculé avec la précision affichée : mf donnerait d'autres résultats";
+    case DiagnosticCode::SettingInvalid: return "réglage incompris : " + d.detail;
     case DiagnosticCode::ArrayFormula: return "refus en " + place(d) + " : formule matricielle";
     case DiagnosticCode::DataTable: return "refus en " + place(d) + " : table de données";
     case DiagnosticCode::UnknownFormulaType:
@@ -69,6 +73,8 @@ std::string describe(const Diagnostic &d)
         return "refus en " + place(d) + " : fonction non gérée : " + d.detail;
     case DiagnosticCode::SheetUnknown:
         return "refus en " + place(d) + " : feuille inconnue : " + d.detail;
+    case DiagnosticCode::SheetNotWorksheet:
+        return "refus en " + place(d) + " : pas une feuille de calcul : " + d.detail;
     case DiagnosticCode::NameUnknown:
         return "refus en " + place(d) + " : nom inconnu : " + d.detail;
     case DiagnosticCode::NameUnsupported:
@@ -86,6 +92,8 @@ std::string describe(const Diagnostic &d)
     case DiagnosticCode::PlaceUnknown: return "inconnue : " + d.detail;
     case DiagnosticCode::PlaceNotOne:
         return "refusée : " + d.detail + " : une seule cellule attendue, avec sa feuille";
+    case DiagnosticCode::PlaceNotWorksheet:
+        return "refusée : " + d.detail + " : pas dans une feuille de calcul";
     case DiagnosticCode::InputInArray:
         return rejected("entrée", place(d), "partie d'une matrice ou d'une table de données");
     case DiagnosticCode::InputTwice: return rejected("entrée", place(d), "donnée deux fois");
@@ -96,6 +104,9 @@ std::string describe(const Diagnostic &d)
     case DiagnosticCode::OutputIsInput: return rejected("sortie", place(d), "aussi une entrée");
     case DiagnosticCode::OutputBlocked:
         return "refus : la sortie " + place(d) + " dépend d'une cellule refusée";
+    case DiagnosticCode::NotGenerated:
+        return "refus en " + place(d) + " : mf ne sait pas encore calculer cette cellule" +
+               (d.detail.empty() ? "" : " : " + d.detail);
     }
     return "";
 }
@@ -107,7 +118,7 @@ static std::string describe(const Value &value)
     switch (value.type) {
     case ValueType::Empty: return "(vide)";
     case ValueType::Number: snprintf(number, sizeof number, "%.15g", value.number); return number;
-    case ValueType::Boolean: return value.number != 0 ? "VRAI" : "FAUX";
+    case ValueType::Boolean: return boolean_text(value.number != 0);
     case ValueType::Text: return "\"" + value.text + "\"";
     case ValueType::Error: return value.text;
     }
@@ -163,17 +174,16 @@ std::string describe_place(bool input, const Diagnostic &d)
     return (input ? "entrée " : "sortie ") + describe(d);
 }
 
-static std::string cell_name(const std::string &sheet, int row, int column)
+std::string place_name(const std::string &name, const std::string &sheet, int row, int column)
 {
-    return sheet + "!" + write_cell_ref(row, column);
+    std::string cell = sheet + "!" + write_cell_ref(row, column);
+    return name.empty() ? cell : name + " : " + cell;
 }
 
-std::string input_line(const std::string &name, const std::string &sheet, int row, int column,
-                       bool replaces, bool empty)
+std::string input_line(const std::string &place, bool named, bool replaces, bool empty)
 {
-    std::string cell = cell_name(sheet, row, column);
-    std::string line = "entrée " + (name.empty() ? cell : name + " : " + cell);
-    const char *link = name.empty() ? " : " : ", ";
+    std::string line = "entrée " + place;
+    const char *link = named ? ", " : " : ";
     if (replaces)
         line += std::string(link) + "remplace une formule";
     if (empty)
@@ -181,10 +191,9 @@ std::string input_line(const std::string &name, const std::string &sheet, int ro
     return line;
 }
 
-std::string output_line(const std::string &name, const std::string &sheet, int row, int column)
+std::string output_line(const std::string &place)
 {
-    std::string cell = cell_name(sheet, row, column);
-    return "sortie " + (name.empty() ? cell : name + " : " + cell);
+    return "sortie " + place;
 }
 
 std::string idle_warning(const std::string &input)
@@ -202,4 +211,64 @@ std::string slice_summary(size_t live, size_t once, size_t useless)
     return formula_count(live) + " à recalculer à chaque scénario\n" + formula_count(once) +
            " à calculer une seule fois\n" + formula_count(useless) +
            (useless > 1 ? " inutiles" : " inutile");
+}
+
+std::string output_is_workbook(const std::string &path)
+{
+    return "refus : " + path + " est le classeur";
+}
+
+std::string output_protected(const std::string &path)
+{
+    return "refus : " + path + " existe déjà et ne vient pas de mf build";
+}
+
+std::string write_failed(const std::string &path)
+{
+    return "écriture impossible : " + path;
+}
+
+std::string compiler_missing(const std::string &compiler)
+{
+    return "compilateur introuvable : " + compiler +
+           " (la variable CXX peut en nommer un autre, sans option)";
+}
+
+std::string compiler_failed(const std::string &compiler, const std::string &source)
+{
+    return "échec de la compilation par " + compiler + ", le code reste dans " + source;
+}
+
+std::string compiler_lost(const std::string &compiler, const std::string &source)
+{
+    return "impossible de savoir si " + compiler + " a réussi, le code reste dans " + source;
+}
+
+std::string program_written(const std::string &program, const std::string &source)
+{
+    return "programme écrit : " + program + ", son code est dans " + source;
+}
+
+std::string arguments_expected(const std::vector<std::string> &places)
+{
+    std::string text = "arguments attendus : aucun, ou un nombre pour chaque entrée, dans l'ordre";
+    for (const std::string &place : places)
+        text += "\n  " + place;
+    return text;
+}
+
+std::string not_a_number()
+{
+    return " : nombre attendu, écrit comme 0.07 ou -1500";
+}
+
+std::string unknown_result()
+{
+    return " : résultat d'Excel inconnu de mf"
+           " (puissance non entière d'un nombre négatif, ou nombre trop proche de zéro)";
+}
+
+std::string boolean_text(bool value)
+{
+    return value ? "VRAI" : "FAUX";
 }

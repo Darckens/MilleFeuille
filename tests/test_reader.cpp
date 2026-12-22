@@ -75,7 +75,8 @@ static void test_unusual()
     if (t.sheets.size() != 3)
         return;
     CHECK(t.sheets[0].name == "Première" && t.sheets[2].name == "Dernière");
-    CHECK(t.sheets[1].cells.empty());
+    CHECK(t.sheets[1].cells.empty() && !t.sheets[1].is_worksheet);
+    CHECK(t.sheets[0].is_worksheet && t.sheets[2].is_worksheet);
 
     CHECK(find_cell(t, 0, "A1").cached.text == "été & <hiver>");
     CHECK(find_cell(t, 0, "B1").cached.text == "gras puis maigre");
