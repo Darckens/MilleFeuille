@@ -28,6 +28,8 @@ enum class DiagnosticCode {
     FormulaTooLong,
     FormulaTooDeep,
     ReferenceOutside,
+    SharedGroupInvalid,
+    FunctionUnsupported,
 };
 
 struct Diagnostic {

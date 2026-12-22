@@ -17,7 +17,7 @@ flowchart LR
 |---|---|---|---|
 | `model` | | the shared structures and the `BC12` references | done |
 | `reader` | an `.xlsx` file | a `Workbook`: cells, raw formulas, names, diagnostics | done |
-| `formula` | the text of a formula | a tree | tree done, shared formulas to do |
+| `formula` | the formulas of a `Workbook` | the trees of each sheet, each different one once, and the refusals | done |
 | `graph` | the trees | the calculation order, reduced to what links inputs to outputs | to do |
 | `codegen` | the graph | C++ | to do |
 | `batch` | scenarios | the run by blocks, embedded in the generated program | to do |
@@ -32,6 +32,7 @@ flowchart BT
     graph --> formula
     codegen --> graph
     cli --> reader
+    cli --> formula
     cli --> codegen
 ```
 

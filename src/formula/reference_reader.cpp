@@ -1,5 +1,7 @@
 #include "formula/reference_reader.h"
 
+#include "formula/functions.h"
+
 static Reference relative(const Token &token, int row, int column)
 {
     Reference reference;
@@ -12,11 +14,8 @@ static Reference relative(const Token &token, int row, int column)
 
 static void read_name(const Token &token, Node &node)
 {
-    std::string upper = token.text;
+    std::string upper = upper_case(token.text);
 
-    for (char &c : upper)
-        if (c >= 'a' && c <= 'z')
-            c = char(c - 'a' + 'A');
     if (upper == "TRUE" || upper == "FALSE") {
         node.kind = NodeKind::Boolean;
         node.number = upper == "TRUE";
