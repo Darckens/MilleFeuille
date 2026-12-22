@@ -42,7 +42,9 @@ add_module(graph
   src/graph/directory.cpp)
 target_link_libraries(graph PUBLIC formula)
 
-add_module(reader src/reader/xlsx_reader.cpp)
+add_module(reader
+  src/reader/cell_value.cpp
+  src/reader/xlsx_reader.cpp)
 target_link_libraries(reader PUBLIC model PRIVATE miniz pugixml::pugixml)
 
 add_module(messages src/cli/messages_fr.cpp)

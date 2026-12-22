@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 
+#include "model/cell_ref.h"
 #include "model/diagnostic.h"
 
 enum class ValueType { Empty, Number, Text, Boolean, Error };
@@ -32,6 +33,9 @@ struct Cell {
 struct Sheet {
     std::string name;
     std::vector<Cell> cells;
+    // where the refused arrays and data tables put their results: a cell of these ranges may be
+    // missing from cells, and must not pass for an empty one
+    std::vector<Range> spills = {};
 };
 
 struct DefinedName {

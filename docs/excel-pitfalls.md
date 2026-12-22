@@ -25,6 +25,8 @@
 - An array formula (`t="array"`) is written in its first cell only. Its neighbours look like constants: they must
   be refused too, or the result is silently wrong. Only `ref` tells how far it extends: when it is missing or
   cannot be read, the workbook is rejected.
+- The range saved with a dynamic array is that of the last calculation: another scenario could fill more cells. From
+  memory, to be checked in Excel, and to be decided before `batch`.
 - A data table (`t="dataTable"`) looks the same. The file records its input cells (`r1`, `r2`): scenarios could
   be read from them one day.
 - The limit of 8192 characters is applied to the text in the file. Excel may apply it to the typed formula, which

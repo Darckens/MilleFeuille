@@ -35,6 +35,7 @@ std::string describe(const Diagnostic &d)
     case DiagnosticCode::RangeInvalid:
         return "étendue de formule absente ou incomprise dans " + place(d);
     case DiagnosticCode::NameScopeInvalid: return "portée incomprise pour le nom " + d.detail;
+    case DiagnosticCode::CellTwice: return "refus en " + place(d) + " : cellule présente deux fois";
     case DiagnosticCode::ArrayFormula: return "refus en " + place(d) + " : formule matricielle";
     case DiagnosticCode::DataTable: return "refus en " + place(d) + " : table de données";
     case DiagnosticCode::UnknownFormulaType:

@@ -112,5 +112,15 @@ check("no localSheetId", one_cell, 0, good(1))
 check("unknown name", row(cell("A1", "<f>nope</f>")), 0,
       good(1, "1 calculées, 1 formule différente") + "refus en Stock!A1 : nom inconnu : nope\n")
 
+# nothing says which of two cells at the same place is right, and the empty one counts too
+twins = {"value": "<v>5</v>", "nothing": "", "formula": "<f>1+1</f>", "array": '<f t="array" ref="A1">1</f>'}
+for one, first in twins.items():
+    for two, second in twins.items():
+        rows = row(cell("A1", first) + cell("B1", "<v>1</v>")) + row(cell("A1", second))
+        check(f"{one} then {two}", rows, 1, "refus en Stock!A1 : cellule présente deux fois\n")
+check("twice, once without a position", row(cell("", "<v>1</v>") + cell("A1", "")), 1,
+      "refus en Stock!A1 : cellule présente deux fois\n")
+check("neighbours", row(cell("A1", "<v>1</v>") + cell("B1", "")) + row(cell("A2", "") + cell("B2", "<v>1</v>")), 0, good(2))
+
 print("\n".join(failures))
 sys.exit(bool(failures))

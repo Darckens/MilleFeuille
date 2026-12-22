@@ -14,6 +14,7 @@ enum class DiagnosticCode {
     ValueInvalid,
     RangeInvalid,
     NameScopeInvalid,
+    CellTwice,
     // the cell is refused
     ArrayFormula,
     DataTable,

@@ -49,6 +49,8 @@ int main()
     unread.code = DiagnosticCode::SumRangeShape;
     unread.detail = "";
     CHECK(describe(unread) == "refus en Stock!C3 : SUMIF sans deux plages simples de même forme");
+    unread.code = DiagnosticCode::CellTwice;
+    CHECK(describe(unread) == "refus en Stock!C3 : cellule présente deux fois");
 
     Sheet sheet = {"Stock", std::vector<Cell>(3)};
     sheet.cells[1].kind = CellKind::Formula;
