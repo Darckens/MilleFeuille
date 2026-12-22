@@ -10,6 +10,7 @@ add_check(reader reader)
 add_check(messages messages)
 add_check(tokenizer formula reader)
 add_check(tree formula reader)
+add_check(calls formula reader)
 
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)

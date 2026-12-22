@@ -1,5 +1,6 @@
 #include "formula/tree.h"
 
+#include "formula/reference_reader.h"
 #include "formula/tokenizer.h"
 
 // the limit documented by excel
@@ -69,33 +70,25 @@ static void add_parent(Tree &tree, NodeKind kind, int first)
     tree.push_back(node);
 }
 
-static Node cell_node(const Parser &p, const Token &token)
+// a space before the parenthesis could mean an intersection
+static bool is_call(const Parser &p)
 {
-    Node node;
-    node.kind = NodeKind::Cell;
-    node.row = token.absolute_row ? token.row : token.row - p.row;
-    node.column = token.absolute_column ? token.column : token.column - p.column;
-    node.absolute_row = token.absolute_row;
-    node.absolute_column = token.absolute_column;
-    return node;
+    if (p.tokens[p.next].kind != TokenKind::Name)
+        return false;
+    const Token &open = p.tokens[p.next + 1];
+    return open.kind == TokenKind::OpenParen && !open.space_before;
 }
 
-static Node name_node(const Token &token)
+static bool read_close(Parser &p, const Token &open)
 {
-    Node node;
-    std::string upper = token.text;
+    const Token &close = p.tokens[p.next];
 
-    for (char &c : upper)
-        if (c >= 'a' && c <= 'z')
-            c = char(c - 'a' + 'A');
-    if (upper == "TRUE" || upper == "FALSE") {
-        node.kind = NodeKind::Boolean;
-        node.number = upper == "TRUE";
-    } else {
-        node.kind = NodeKind::Name;
-        node.text = token.text;
-    }
-    return node;
+    if (close.kind == TokenKind::End)
+        return refuse(p, DiagnosticCode::ParenthesisUnclosed, open);
+    if (close.kind != TokenKind::CloseParen)
+        return refuse(p, DiagnosticCode::TokenUnexpected, close);
+    p.next++;
+    return true;
 }
 
 static bool read_group(Parser &p, int depth)
@@ -105,16 +98,49 @@ static bool read_group(Parser &p, int depth)
     if (depth == max_depth)
         return refuse(p, DiagnosticCode::FormulaTooDeep, open);
     p.next++;
-    if (!read_expression(p, 1, depth + 1))
+    if (!read_expression(p, 1, depth + 1) || !read_close(p, open))
         return false;
-
-    const Token &close = p.tokens[p.next];
-    if (close.kind == TokenKind::End)
-        return refuse(p, DiagnosticCode::ParenthesisUnclosed, open);
-    if (close.kind != TokenKind::CloseParen)
-        return refuse(p, DiagnosticCode::TokenUnexpected, close);
-    p.next++;
     add_parent(p.tree, NodeKind::Group, root(p.tree));
+    return true;
+}
+
+static bool read_argument(Parser &p, int depth)
+{
+    TokenKind kind = p.tokens[p.next].kind;
+
+    if (kind != TokenKind::Comma && kind != TokenKind::CloseParen)
+        return read_expression(p, 1, depth);
+    add_parent(p.tree, NodeKind::Empty, -1);
+    return true;
+}
+
+static bool read_call(Parser &p, int depth)
+{
+    const Token &name = p.tokens[p.next];
+    const Token &open = p.tokens[p.next + 1];
+    int first = -1, last = -1;
+
+    if (depth == max_depth)
+        return refuse(p, DiagnosticCode::FormulaTooDeep, open);
+    p.next += 2;
+    // F() has no argument, whereas F(,) has two empty ones
+    bool more = p.tokens[p.next].kind != TokenKind::CloseParen;
+    while (more) {
+        if (!read_argument(p, depth + 1))
+            return false;
+        if (first == -1)
+            first = root(p.tree);
+        else
+            p.tree[last].next = root(p.tree);
+        last = root(p.tree);
+        more = p.tokens[p.next].kind == TokenKind::Comma;
+        if (more)
+            p.next++;
+    }
+    if (!read_close(p, open))
+        return false;
+    add_parent(p.tree, NodeKind::Call, first);
+    p.tree.back().text = name.text;
     return true;
 }
 
@@ -123,6 +149,9 @@ static bool read_operand(Parser &p, int depth)
     const Token &token = p.tokens[p.next];
     Node node;
 
+    // before the booleans, since TRUE() is a call
+    if (is_call(p))
+        return read_call(p, depth);
     switch (token.kind) {
     case TokenKind::Number:
         node.kind = NodeKind::Number;
@@ -136,10 +165,14 @@ static bool read_operand(Parser &p, int depth)
         node.kind = NodeKind::Error;
         node.text = token.text;
         break;
-    case TokenKind::Cell: node = cell_node(p, token); break;
-    case TokenKind::Name: node = name_node(token); break;
-    case TokenKind::OpenParen: return read_group(p, depth);
+    case TokenKind::Cell:
+    case TokenKind::Name:
     case TokenKind::Sheet:
+        if (!read_reference(p.tokens, p.next, p.row, p.column, node, p.problem.code))
+            return refuse(p, p.problem.code, p.tokens[p.next]);
+        p.tree.push_back(node);
+        return true;
+    case TokenKind::OpenParen: return read_group(p, depth);
     case TokenKind::Comma:
     case TokenKind::Colon: return refuse(p, DiagnosticCode::TokenUnexpected, token);
     case TokenKind::Operator:

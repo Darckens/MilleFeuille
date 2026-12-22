@@ -22,8 +22,8 @@
   be read from them one day.
 - The limit of 8192 characters is applied to the text in the file. Excel may apply it to the typed formula, which
   is shorter when the file adds prefixes such as `_xlfn.`. To be checked in Excel.
-- The canonical text of `write_tree` can be longer than the original: `1E9` becomes `1e+09`. A formula close to the
-  limit may be refused when read again.
+- The canonical text of `write_tree` can be longer than the original: `1E9` becomes `1e+09`, and `Stock!A1` becomes
+  `'Stock'!A1`. A formula close to the limit may be refused when read again.
 
 ## The grammar
 
@@ -50,6 +50,13 @@ Precedence, from strongest to weakest, according to
 - Inside the quotes, `'[1]Data'!A1` hides another workbook and `'Jan:Dec'!A1` a range of sheets.
   The range of sheets also exists without quotes: `Jan:Dec!A1`.
 - A name followed by `(` or `!` is never a cell.
+- A range used where one value is expected, `A1:A3*2`, `ABS(A1:A3)`, `IF(A1:A3,1,2)` or `A1:A3` alone, means the cell
+  of the same row or an array, depending on the version and on how the formula was entered. The tree accepts it: a
+  later step must refuse it. `SUMPRODUCT((A1:A3>0)*B1:B3)` is legitimate: that function expects arrays.
+- `SUMIF(A1:A10,">0",B1)` reads `B1:B10`: the third argument takes the shape of the first. The formula names only `B1`,
+  so its tree does not show every cell it reads.
+- Defined names, functions and sheets ignore case: `prix` and `PRIX` are the same name. The tree keeps them as
+  written.
 - Text comparison ignores case: `"A"="a"` is true.
 - `ROUND` rounds halves away from zero: `ROUND(-2.5,0)` is -3.
 

@@ -18,6 +18,7 @@ replaces it, and the old one stays with its new status.
 | [0010](0010-diagnostic-codes.md) | Problems are reported as codes, and the texts are in one file |
 | [0011](0011-structures-and-free-functions.md) | Structures and free functions rather than classes |
 | [0012](0012-parentheses-stay-in-the-tree.md) | Parentheses stay in the tree |
+| [0013](0013-the-tree-accepts-any-function.md) | The tree accepts any function |
 
 Add a record when a choice is made that a newcomer could reasonably reopen.
 
