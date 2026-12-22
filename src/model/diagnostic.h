@@ -17,6 +17,11 @@ enum class DiagnosticCode {
     ArrayFormula,
     DataTable,
     UnknownFormulaType,
+    CharacterUnexpected,
+    NumberInvalid,
+    TextUnclosed,
+    SheetNameUnclosed,
+    SheetNameInvalid,
 };
 
 struct Diagnostic {
@@ -25,4 +30,5 @@ struct Diagnostic {
     int row = 0; // 0 when no cell is at fault
     int column = 0;
     std::string detail; // the part of the file or the text at fault
+    int position = 0;   // in characters from 1, 0 when no formula is at fault
 };

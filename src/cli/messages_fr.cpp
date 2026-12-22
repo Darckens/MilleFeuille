@@ -14,6 +14,11 @@ static std::string place(const Diagnostic &d)
     return d.sheet + "!" + write_cell_ref(d.row, d.column);
 }
 
+static std::string refusal_at(const Diagnostic &d, const char *reason)
+{
+    return "refus en " + place(d) + " : " + reason + " position " + std::to_string(d.position);
+}
+
 std::string describe(const Diagnostic &d)
 {
     switch (d.code) {
@@ -33,6 +38,13 @@ std::string describe(const Diagnostic &d)
     case DiagnosticCode::DataTable: return "refus en " + place(d) + " : table de données";
     case DiagnosticCode::UnknownFormulaType:
         return "refus en " + place(d) + " : type de formule inconnu";
+    case DiagnosticCode::CharacterUnexpected: return refusal_at(d, "caractère incompris en");
+    case DiagnosticCode::NumberInvalid: return refusal_at(d, "nombre incompris en");
+    case DiagnosticCode::TextUnclosed:
+        return refusal_at(d, "texte sans guillemet fermant, ouvert en");
+    case DiagnosticCode::SheetNameUnclosed:
+        return refusal_at(d, "nom de feuille sans apostrophe fermante, ouvert en");
+    case DiagnosticCode::SheetNameInvalid: return refusal_at(d, "nom de feuille non géré en");
     }
     return "";
 }
