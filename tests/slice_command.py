@@ -43,10 +43,12 @@ check([solar, "--in", "hypotheses!b9", "--out", "synthese!b2"], 0,
       + counts("51 formules", "174 formules", "28 formules inutiles"))
 
 usage = lines("usage : mf read classeur.xlsx [--all]",
-              "        mf slice classeur.xlsx --in cellule_ou_nom --out cellule_ou_nom")
+              "        mf slice classeur.xlsx --in cellule_ou_nom --out cellule_ou_nom",
+              "        mf build classeur.xlsx --in cellule_ou_nom --out cellule_ou_nom -o programme")
 for arguments in [[], [solar], [solar, "--in", "prix"], [solar, "--out", "Synthese!B1"],
                   [solar, "--in", "prix", "--out"], [solar, "--in", "prix", "--out", "Synthese!B1", "--all"],
-                  [solar, "--in", "prix", "--to", "Synthese!B1"], [solar, "prix", "--out", "Synthese!B1"]]:
+                  [solar, "--in", "prix", "--to", "Synthese!B1"], [solar, "prix", "--out", "Synthese!B1"],
+                  [solar, "--in", "prix", "--out", "Synthese!B1", "-o", "plant"]]:
     check(arguments, 2, err=usage)
 
 check(["nowhere.xlsx", "--in", "prix", "--out", "Synthese!B1"], 1,

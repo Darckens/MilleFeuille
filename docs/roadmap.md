@@ -42,10 +42,14 @@ resolves them. A defined name stands for cells or for a constant, see
 **Criterion:** the `C3` and `C4` cycle of `unsupported.xlsx` is refused with its cells named, and no formula is
 placed before those it depends on.
 
-## 4. Code generation: next step
+## 4. Code generation: started
 
 Generate C++ for a single scenario, with the functions of [record 0008](adr/0008-about-fifteen-functions-to-start.md).
 No text of the workbook may become code.
+
+1. Numbers, booleans and errors, cells and names, the operators from `%` to `-`, and the first compiled program. Done.
+2. Texts, comparisons and `&`.
+3. The functions, and the ranges that they read.
 
 **Criterion:** each calculated cell of `grammar.xlsx`, `filled_down.xlsx` and `solar_plant.xlsx` matches the
 cached value. Numbers are compared with a relative tolerance of 1e-12, the rest exactly. A test changes one input

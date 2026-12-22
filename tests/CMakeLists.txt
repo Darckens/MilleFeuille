@@ -15,6 +15,8 @@ add_check(formulas formula reader)
 add_check(areas graph reader)
 add_check(order graph reader)
 add_check(slice graph reader)
+add_check(runtime runtime)
+add_check(codegen generator)
 
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
@@ -25,6 +27,9 @@ if(Python3_FOUND)
     COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/damaged_numbers.py $<TARGET_FILE:mf>)
   add_test(NAME slice_command
     COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/slice_command.py $<TARGET_FILE:mf>
+            ${CMAKE_CURRENT_SOURCE_DIR}/workbooks)
+  add_test(NAME build_command
+    COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/build_command.py $<TARGET_FILE:mf>
             ${CMAKE_CURRENT_SOURCE_DIR}/workbooks)
   add_test(NAME scripts COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/test_scripts.py)
   add_test(NAME layers

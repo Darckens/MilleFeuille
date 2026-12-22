@@ -103,6 +103,9 @@ int main()
     CHECK(place_name("", "Synthese", 1, 2) == "Synthese!B1");
     CHECK(place_name("van", "Synthese", 1, 2) == "van : Synthese!B1");
 
+    CHECK(compiler_lost("c++", "plant.cpp") ==
+          "impossible de savoir si c++ a réussi, le code reste dans plant.cpp");
+
     Diagnostic displayed = {DiagnosticCode::PrecisionAsDisplayed, "", 0, 0, ""};
     CHECK(describe(displayed) ==
           "classeur calculé avec la précision affichée : mf donnerait d'autres résultats");
@@ -114,6 +117,14 @@ int main()
     CHECK(describe_place(true, drawn) ==
           "entrée refusée : Dessin!A1 : pas dans une feuille de calcul");
 
+    Diagnostic later = {DiagnosticCode::NotGenerated, "Stock", 3, 3, ""};
+    CHECK(describe(later) == "refus en Stock!C3 : mf ne sait pas encore calculer cette cellule");
+    later.detail = "SUM";
+    CHECK(describe(later) ==
+          "refus en Stock!C3 : mf ne sait pas encore calculer cette cellule : SUM");
+    CHECK(arguments_expected({"Stock!A1", "prix : Stock!B1"}) ==
+          "arguments attendus : aucun, ou un nombre pour chaque entrée, dans l'ordre\n"
+          "  Stock!A1\n  prix : Stock!B1");
     CHECK(idle_warning("prix") == "attention : prix ne change aucune sortie");
     CHECK(slice_summary(101, 124, 28) == "101 formules à recalculer à chaque scénario\n"
                                          "124 formules à calculer une seule fois\n"

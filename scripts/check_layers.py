@@ -9,10 +9,12 @@ ALLOWED = {
     "formula": {"model"},
     "graph": {"formula", "model"},
     "codegen": {"graph", "formula", "model"},
+    # compiled into the generated programs: no module may include it
+    "runtime": set(),
     "cli": {"reader", "formula", "graph", "codegen", "model"},
 }
-# third-party headers and the only module that may see them
-PRIVATE = {"pugixml.hpp": "reader", "miniz.h": "reader"}
+# headers and the only module that may see them
+PRIVATE = {"pugixml.hpp": "reader", "miniz.h": "reader", "codegen/runtime_text.h": "codegen"}
 
 INCLUDE = re.compile(r'^\s*#\s*include\s*([<"])([^>"]+)[>"]', re.MULTILINE)
 

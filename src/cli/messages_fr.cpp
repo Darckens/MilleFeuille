@@ -7,7 +7,8 @@
 std::string usage()
 {
     return "usage : mf read classeur.xlsx [--all]\n"
-           "        mf slice classeur.xlsx --in cellule_ou_nom --out cellule_ou_nom";
+           "        mf slice classeur.xlsx --in cellule_ou_nom --out cellule_ou_nom\n"
+           "        mf build classeur.xlsx --in cellule_ou_nom --out cellule_ou_nom -o programme";
 }
 
 static std::string place(const Diagnostic &d)
@@ -103,6 +104,9 @@ std::string describe(const Diagnostic &d)
     case DiagnosticCode::OutputIsInput: return rejected("sortie", place(d), "aussi une entrée");
     case DiagnosticCode::OutputBlocked:
         return "refus : la sortie " + place(d) + " dépend d'une cellule refusée";
+    case DiagnosticCode::NotGenerated:
+        return "refus en " + place(d) + " : mf ne sait pas encore calculer cette cellule" +
+               (d.detail.empty() ? "" : " : " + d.detail);
     }
     return "";
 }
@@ -114,7 +118,7 @@ static std::string describe(const Value &value)
     switch (value.type) {
     case ValueType::Empty: return "(vide)";
     case ValueType::Number: snprintf(number, sizeof number, "%.15g", value.number); return number;
-    case ValueType::Boolean: return value.number != 0 ? "VRAI" : "FAUX";
+    case ValueType::Boolean: return boolean_text(value.number != 0);
     case ValueType::Text: return "\"" + value.text + "\"";
     case ValueType::Error: return value.text;
     }
@@ -207,4 +211,64 @@ std::string slice_summary(size_t live, size_t once, size_t useless)
     return formula_count(live) + " à recalculer à chaque scénario\n" + formula_count(once) +
            " à calculer une seule fois\n" + formula_count(useless) +
            (useless > 1 ? " inutiles" : " inutile");
+}
+
+std::string output_is_workbook(const std::string &path)
+{
+    return "refus : " + path + " est le classeur";
+}
+
+std::string output_protected(const std::string &path)
+{
+    return "refus : " + path + " existe déjà et ne vient pas de mf build";
+}
+
+std::string write_failed(const std::string &path)
+{
+    return "écriture impossible : " + path;
+}
+
+std::string compiler_missing(const std::string &compiler)
+{
+    return "compilateur introuvable : " + compiler +
+           " (la variable CXX peut en nommer un autre, sans option)";
+}
+
+std::string compiler_failed(const std::string &compiler, const std::string &source)
+{
+    return "échec de la compilation par " + compiler + ", le code reste dans " + source;
+}
+
+std::string compiler_lost(const std::string &compiler, const std::string &source)
+{
+    return "impossible de savoir si " + compiler + " a réussi, le code reste dans " + source;
+}
+
+std::string program_written(const std::string &program, const std::string &source)
+{
+    return "programme écrit : " + program + ", son code est dans " + source;
+}
+
+std::string arguments_expected(const std::vector<std::string> &places)
+{
+    std::string text = "arguments attendus : aucun, ou un nombre pour chaque entrée, dans l'ordre";
+    for (const std::string &place : places)
+        text += "\n  " + place;
+    return text;
+}
+
+std::string not_a_number()
+{
+    return " : nombre attendu, écrit comme 0.07 ou -1500";
+}
+
+std::string unknown_result()
+{
+    return " : résultat d'Excel inconnu de mf"
+           " (puissance non entière d'un nombre négatif, ou nombre trop proche de zéro)";
+}
+
+std::string boolean_text(bool value)
+{
+    return value ? "VRAI" : "FAUX";
 }

@@ -19,15 +19,24 @@ int main(int argc, char **argv)
         bool all = argc == 4 && strcmp(argv[3], "--all") == 0;
         return argc == 3 || all ? run_read(path, all) : refuse_command();
     }
-    if (strcmp(argv[1], "slice") != 0)
+    bool build = strcmp(argv[1], "build") == 0;
+    if (!build && strcmp(argv[1], "slice") != 0)
         return refuse_command();
 
-    std::vector<std::string> in, out;
+    std::vector<std::string> in, out, output;
     for (int i = 3; i < argc; i += 2) {
-        bool input = strcmp(argv[i], "--in") == 0;
-        if ((!input && strcmp(argv[i], "--out") != 0) || i + 1 == argc)
+        if (i + 1 == argc)
             return refuse_command();
-        (input ? in : out).push_back(argv[i + 1]);
+        if (strcmp(argv[i], "--in") == 0)
+            in.push_back(argv[i + 1]);
+        else if (strcmp(argv[i], "--out") == 0)
+            out.push_back(argv[i + 1]);
+        else if (build && strcmp(argv[i], "-o") == 0 && argv[i + 1][0] != '\0')
+            output.push_back(argv[i + 1]);
+        else
+            return refuse_command();
     }
-    return in.empty() || out.empty() ? refuse_command() : run_slice(path, in, out);
+    if (in.empty() || out.empty() || (build && output.size() != 1))
+        return refuse_command();
+    return build ? run_build(path, in, out, output[0]) : run_slice(path, in, out);
 }

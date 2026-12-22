@@ -28,12 +28,16 @@ class Layers(Tree):
     def test_accepts_the_diagram(self):
         self.write("src/reader/a.cpp", '#include <pugixml.hpp>\n#include "model/b.h"\n')
         self.write("src/cli/a.cpp", '#include <cstdio>\n#include "reader/b.h"\n#include "formula/c.h"\n#include "graph/d.h"\n')
+        self.write("src/codegen/a.cpp", '#include "codegen/runtime_text.h"\n#include "graph/d.h"\n')
+        self.write("src/runtime/a.h", "#include <cmath>\n")
         self.assertEqual(check_layers.problems(self.root / "src"), [])
 
     def test_refuses_the_rest(self):
         for name, text in [("model/a.cpp", '#include "reader/b.h"'), ("formula/a.cpp", '#include "reader/b.h"'),
                            ("cli/a.cpp", "#include <miniz.h>"), ("reader/a.h", "#include <pugixml.hpp>"),
-                           ("helpers/a.h", "")]:
+                           ("helpers/a.h", ""), ("runtime/a.h", '#include "model/b.h"'),
+                           ("codegen/a.cpp", '#include "runtime/runtime.h"'),
+                           ("cli/a.cpp", '#include "codegen/runtime_text.h"')]:
             with self.subTest(name):
                 self.setUp()
                 self.write("src/" + name, text)

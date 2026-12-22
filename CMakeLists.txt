@@ -48,6 +48,24 @@ add_module(graph
   src/graph/slice.cpp)
 target_link_libraries(graph PUBLIC formula)
 
+# compiled into the generated programs only: codegen holds its text
+add_library(runtime INTERFACE)
+target_include_directories(runtime INTERFACE ${PROJECT_SOURCE_DIR}/src)
+
+set(RUNTIME_TEXT ${PROJECT_BINARY_DIR}/runtime_text.cpp)
+add_custom_command(OUTPUT ${RUNTIME_TEXT}
+  COMMAND ${CMAKE_COMMAND} -D INPUT=${PROJECT_SOURCE_DIR}/src/runtime/runtime.h
+          -D OUTPUT=${RUNTIME_TEXT} -P ${PROJECT_SOURCE_DIR}/cmake/embed_text.cmake
+  DEPENDS src/runtime/runtime.h cmake/embed_text.cmake
+  VERBATIM)
+# cmake 3.31 keeps the name codegen for itself
+add_module(generator
+  src/codegen/literals.cpp
+  src/codegen/program.cpp
+  src/codegen/tree_function.cpp
+  ${RUNTIME_TEXT})
+target_link_libraries(generator PUBLIC graph)
+
 add_module(reader
   src/reader/cell_value.cpp
   src/reader/xlsx_reader.cpp)
@@ -57,12 +75,13 @@ add_module(messages src/cli/messages_fr.cpp)
 target_link_libraries(messages PUBLIC model)
 
 add_executable(mf
+  src/cli/build.cpp
   src/cli/main.cpp
   src/cli/read.cpp
   src/cli/request.cpp
   src/cli/slice.cpp)
 target_compile_options(mf PRIVATE ${MILLEFEUILLE_WARNINGS})
-target_link_libraries(mf PRIVATE reader formula graph messages)
+target_link_libraries(mf PRIVATE reader formula graph generator messages)
 
 include(CTest)
 if(BUILD_TESTING)

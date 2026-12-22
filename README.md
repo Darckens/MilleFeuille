@@ -68,8 +68,9 @@ cmake --preset release && cmake --build --preset release
 ./build/release/mf read tests/workbooks/solar_plant.xlsx --all
 ```
 
-The project is young: today `mf` opens a workbook and shows every value and formula in it, and the calculation
-engine is being built on top. The program speaks French, like the pastry.
+The project is young: today `mf` opens a workbook, shows every value and formula in it, and turns the formulas made of
+numbers, cells and operators into a program. Functions, texts and scenario files come next. `mf` speaks French, like
+the pastry.
 
 ```
 Synthese : 8 cellules, dont 4 calculées, 4 formules différentes
@@ -93,6 +94,23 @@ sortie Synthese!B1
 28 formules inutiles
 ```
 
+Then bake it: `mf build` writes the C++ of these formulas and calls the compiler of your machine, `c++` or the one named
+by `CXX`. A formula it does not know how to calculate yet is refused with its cell.
+
+```
+./build/release/mf build tests/workbooks/solar_plant.xlsx --in indexation --out 'Projection!E26' -o plant
+./plant
+./plant 0.03
+```
+
+```
+programme écrit : plant, son code est dans plant.cpp
+Projection!E26	300195.590505095
+Projection!E26	426886.762356685
+```
+
+Without an argument the program uses the values of the workbook; otherwise it takes one number for each `--in`.
+
 ## The cookbook
 
 <p align="center">
@@ -109,6 +127,7 @@ a security problem.
 
 Copyright (C) 2026 Ibrahim BENKHERFELLAH. Everything in this repository is under the
 [GNU General Public License, version 3](LICENSE): use it, change it, share it, and keep the recipe open. It comes
-without any warranty.
+without any warranty. The programs that `mf` generates are yours to distribute under the terms of your choice, thanks to
+[an exception](docs/adr/0018-an-exception-for-generated-programs.md) for what `mf` writes in them.
 
 <p align="center"><em>No spreadsheet was harmed in the making of this software.</em></p>

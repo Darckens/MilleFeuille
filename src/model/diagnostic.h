@@ -53,6 +53,9 @@ enum class DiagnosticCode {
     OutputNoFormula,
     OutputIsInput,
     OutputBlocked,
+    // needed by an output or given as an input, but not calculated yet by the generated program;
+    // detail holds the function at fault, if any
+    NotGenerated,
 };
 
 struct Diagnostic {
