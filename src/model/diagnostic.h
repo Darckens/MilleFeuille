@@ -1,0 +1,28 @@
+#pragma once
+
+#include <string>
+
+enum class DiagnosticCode {
+    // the workbook cannot be read
+    FileUnreadable,
+    PartMissing,
+    PartInvalidXml,
+    NoSheet,
+    SheetWithoutFile,
+    SheetWithoutCells,
+    PositionInvalid,
+    ValueInvalid,
+    RangeInvalid,
+    // the cell is refused
+    ArrayFormula,
+    DataTable,
+    UnknownFormulaType,
+};
+
+struct Diagnostic {
+    DiagnosticCode code = DiagnosticCode::FileUnreadable;
+    std::string sheet;
+    int row = 0; // 0 when no cell is at fault
+    int column = 0;
+    std::string detail; // the part of the file or the text at fault
+};

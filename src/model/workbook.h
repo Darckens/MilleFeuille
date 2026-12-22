@@ -3,6 +3,8 @@
 #include <string>
 #include <vector>
 
+#include "model/diagnostic.h"
+
 enum class ValueType { Empty, Number, Text, Boolean, Error };
 
 struct Value {
@@ -38,15 +40,8 @@ struct DefinedName {
     int sheet = -1; // -1: visible in the whole workbook
 };
 
-struct Refusal {
-    int sheet = 0;
-    int row = 0;
-    int column = 0;
-    std::string reason;
-};
-
 struct Workbook {
     std::vector<Sheet> sheets;
     std::vector<DefinedName> names;
-    std::vector<Refusal> refusals;
+    std::vector<Diagnostic> diagnostics; // one for each refused formula
 };

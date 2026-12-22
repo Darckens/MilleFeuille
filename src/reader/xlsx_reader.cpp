@@ -28,12 +28,12 @@ static bool ends_with(const std::string &text, const char *ending)
 }
 
 static bool load_part(Archive &archive, const std::string &part, pugi::xml_document &xml,
-                      std::string &problem)
+                      Diagnostic &problem)
 {
     size_t size = 0;
     void *bytes = mz_zip_reader_extract_file_to_heap(&archive.zip, part.c_str(), &size, 0);
     if (!bytes) {
-        problem = "pièce absente ou abîmée : " + part;
+        problem = {DiagnosticCode::PartMissing, "", 0, 0, part};
         return false;
     }
 
@@ -42,7 +42,7 @@ static bool load_part(Archive &archive, const std::string &part, pugi::xml_docum
     pugi::xml_parse_result outcome = xml.load_buffer(bytes, size, options);
     mz_free(bytes);
     if (!outcome) {
-        problem = "XML illisible dans " + part + " : " + outcome.description();
+        problem = {DiagnosticCode::PartInvalidXml, "", 0, 0, part + " : " + outcome.description()};
         return false;
     }
     return true;
@@ -50,7 +50,7 @@ static bool load_part(Archive &archive, const std::string &part, pugi::xml_docum
 
 // the links of xl/workbook.xml are kept in xl/_rels/workbook.xml.rels
 static bool read_links(Archive &archive, const std::string &part,
-                       std::map<std::string, Link> &links, std::string &problem)
+                       std::map<std::string, Link> &links, Diagnostic &problem)
 {
     size_t slash = part.rfind('/');
     std::string folder = slash == std::string::npos ? "" : part.substr(0, slash + 1);
@@ -128,7 +128,7 @@ static bool read_value(pugi::xml_node c, const std::vector<std::string> &strings
 
 static bool read_sheet(Archive &archive, const std::string &part,
                        const std::vector<std::string> &strings, int index, Workbook &workbook,
-                       std::string &problem)
+                       Diagnostic &problem)
 {
     pugi::xml_document xml;
     if (!load_part(archive, part, xml, problem))
@@ -136,7 +136,7 @@ static bool read_sheet(Archive &archive, const std::string &part,
 
     pugi::xml_node rows = xml.child("worksheet").child("sheetData");
     if (!rows) {
-        problem = "pas de cellules reconnaissables dans " + part;
+        problem = {DiagnosticCode::SheetWithoutCells, "", 0, 0, part};
         return false;
     }
 
@@ -156,15 +156,14 @@ static bool read_sheet(Archive &archive, const std::string &part,
             if (pugi::xml_attribute r = c.attribute("r")) {
                 const char *rest = read_cell_ref(r.value(), cell.row, cell.column);
                 if (!rest || *rest != '\0') {
-                    problem = "position incomprise dans " + part + " : " + r.value();
+                    problem = {DiagnosticCode::PositionInvalid, sheet.name, 0, 0, r.value()};
                     return false;
                 }
             }
             column = cell.column;
 
             if (!read_value(c, strings, cell.cached)) {
-                problem = "valeur incomprise dans " + sheet.name + "!" +
-                          write_cell_ref(cell.row, cell.column);
+                problem = {DiagnosticCode::ValueInvalid, sheet.name, cell.row, cell.column, ""};
                 return false;
             }
 
@@ -179,16 +178,16 @@ static bool read_sheet(Archive &archive, const std::string &part,
                         cell.kind = CellKind::SharedFormula;
                 } else if (type != "normal") {
                     cell.kind = CellKind::Refused;
-                    workbook.refusals.push_back({index, cell.row, cell.column,
-                                                 type == "array" ? "formule matricielle"
-                                                 : type == "dataTable"
-                                                     ? "table de données"
-                                                     : "type de formule inconnu"});
+                    DiagnosticCode code = type == "array" ? DiagnosticCode::ArrayFormula
+                                          : type == "dataTable"
+                                              ? DiagnosticCode::DataTable
+                                              : DiagnosticCode::UnknownFormulaType;
+                    workbook.diagnostics.push_back({code, sheet.name, cell.row, cell.column, ""});
                     // without its range, nothing tells which neighbours are results
                     Range range;
                     if (!read_range(f.attribute("ref").value(), range)) {
-                        problem = "étendue de formule absente ou incomprise dans " + sheet.name +
-                                  "!" + write_cell_ref(cell.row, cell.column);
+                        problem = {DiagnosticCode::RangeInvalid, sheet.name, cell.row, cell.column,
+                                   ""};
                         return false;
                     }
                     spills.push_back(range);
@@ -211,13 +210,13 @@ static bool read_sheet(Archive &archive, const std::string &part,
     return true;
 }
 
-bool read_xlsx(const std::string &path, Workbook &workbook, std::string &problem)
+bool read_xlsx(const std::string &path, Workbook &workbook, Diagnostic &problem)
 {
     workbook = Workbook();
 
     Archive archive;
     if (!mz_zip_reader_init_file(&archive.zip, path.c_str(), 0)) {
-        problem = "fichier introuvable, ou qui n'est pas un .xlsx";
+        problem = {DiagnosticCode::FileUnreadable, "", 0, 0, path};
         return false;
     }
 
@@ -249,7 +248,7 @@ bool read_xlsx(const std::string &path, Workbook &workbook, std::string &problem
     for (pugi::xml_node n : book.child("sheets").children("sheet"))
         workbook.sheets.push_back({n.attribute("name").value(), {}});
     if (workbook.sheets.empty()) {
-        problem = "aucune feuille trouvée dans " + main_part;
+        problem = {DiagnosticCode::NoSheet, "", 0, 0, main_part};
         return false;
     }
 
@@ -257,7 +256,7 @@ bool read_xlsx(const std::string &path, Workbook &workbook, std::string &problem
     for (pugi::xml_node n : book.child("sheets").children("sheet")) {
         auto found = links.find(n.attribute("r:id").value());
         if (found == links.end()) {
-            problem = "feuille sans fichier : " + workbook.sheets[index].name;
+            problem = {DiagnosticCode::SheetWithoutFile, workbook.sheets[index].name, 0, 0, ""};
             return false;
         }
         // a chart sheet stays empty but keeps its index

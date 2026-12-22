@@ -1,12 +1,13 @@
 function(add_check name)
   add_executable(test_${name} test_${name}.cpp)
-  target_compile_options(test_${name} PRIVATE -Wall -Wextra -Wpedantic)
+  target_compile_options(test_${name} PRIVATE ${MILLEFEUILLE_WARNINGS})
   target_link_libraries(test_${name} PRIVATE ${ARGN})
   add_test(NAME ${name} COMMAND test_${name} ${CMAKE_CURRENT_SOURCE_DIR}/workbooks)
 endfunction()
 
 add_check(cell_ref model)
 add_check(reader reader)
+add_check(messages messages)
 
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)

@@ -277,6 +277,6 @@ if __name__ == "__main__":
     for f in raw.glob("*.xlsx"):
         (here / f.name).write_bytes(f.read_bytes())
     with open(here / "grammar.csv", "w", newline="") as output:
-        writer = csv.writer(output)
+        writer = csv.writer(output, lineterminator="\n")
         writer.writerow(["cell", "formula", "expected"])
         writer.writerows((f"A{i}", f, v) for i, (f, v) in enumerate(PITFALLS, 1))

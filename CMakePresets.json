@@ -7,7 +7,8 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-        "MILLEFEUILLE_SANITIZE": "ON"
+        "MILLEFEUILLE_SANITIZE": "ON",
+        "MILLEFEUILLE_STRICT": "ON"
       }
     },
     {

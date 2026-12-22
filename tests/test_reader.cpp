@@ -7,9 +7,9 @@ static std::string folder;
 static Workbook open(const char *file)
 {
     Workbook workbook;
-    std::string problem;
+    Diagnostic problem;
     if (!read_xlsx(folder + "/" + file, workbook, problem)) {
-        printf("%s: %s\n", file, problem.c_str());
+        printf("%s: cannot be read, code %d\n", file, int(problem.code));
         failures++;
     }
     return workbook;
@@ -34,6 +34,11 @@ static Cell find_cell(const Workbook &workbook, size_t sheet, const char *ref)
             if (c.row == row && c.column == column)
                 return c;
     return Cell();
+}
+
+static bool is_at(const Diagnostic &d, DiagnosticCode code, const char *sheet, const char *ref)
+{
+    return d.code == code && d.sheet == sheet && write_cell_ref(d.row, d.column) == ref;
 }
 
 static void test_ordinary()
@@ -84,25 +89,31 @@ static void test_unusual()
     CHECK(find_cell(t, 2, "A3").kind == CellKind::Constant);
     CHECK(find_cell(t, 2, "C1").kind == CellKind::Refused);
     CHECK(find_cell(t, 2, "C2").kind == CellKind::Refused);
-    CHECK(t.refusals.size() == 2);
+    CHECK(t.diagnostics.size() == 2);
+    if (t.diagnostics.size() == 2) {
+        CHECK(is_at(t.diagnostics[0], DiagnosticCode::ArrayFormula, "Dernière", "A1"));
+        CHECK(is_at(t.diagnostics[1], DiagnosticCode::DataTable, "Dernière", "C1"));
+    }
 
     CHECK(t.names.size() == 2 && t.names[0].sheet == -1 && t.names[1].sheet == 2);
 }
 
+static Diagnostic rejection(const char *file)
+{
+    Workbook workbook;
+    Diagnostic problem;
+    CHECK(!read_xlsx(folder + "/" + file, workbook, problem));
+    return problem;
+}
+
 static void test_unreadable()
 {
-    Workbook c;
-    std::string problem;
-    CHECK(!read_xlsx(folder + "/nowhere.xlsx", c, problem) && !problem.empty());
-    problem.clear();
-    CHECK(!read_xlsx(folder + "/grammar.csv", c, problem) && !problem.empty());
-
-    problem.clear();
-    CHECK(!read_xlsx(folder + "/array_without_range.xlsx", c, problem));
-    CHECK(problem.find("Dernière!A1") != std::string::npos);
-    problem.clear();
-    CHECK(!read_xlsx(folder + "/table_with_bad_range.xlsx", c, problem));
-    CHECK(problem.find("Dernière!C1") != std::string::npos);
+    CHECK(rejection("nowhere.xlsx").code == DiagnosticCode::FileUnreadable);
+    CHECK(rejection("grammar.csv").code == DiagnosticCode::FileUnreadable);
+    CHECK(is_at(rejection("array_without_range.xlsx"), DiagnosticCode::RangeInvalid, "Dernière",
+                "A1"));
+    CHECK(is_at(rejection("table_with_bad_range.xlsx"), DiagnosticCode::RangeInvalid, "Dernière",
+                "C1"));
 }
 
 int main(int argc, char **argv)
