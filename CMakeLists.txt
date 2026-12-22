@@ -39,7 +39,9 @@ target_link_libraries(formula PUBLIC model)
 
 add_module(graph
   src/graph/areas.cpp
-  src/graph/directory.cpp)
+  src/graph/columns.cpp
+  src/graph/directory.cpp
+  src/graph/order.cpp)
 target_link_libraries(graph PUBLIC formula)
 
 add_module(reader

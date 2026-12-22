@@ -68,6 +68,13 @@ std::string describe(const Diagnostic &d)
         return "refus en " + place(d) + " : nom non géré : " + d.detail;
     case DiagnosticCode::SumRangeShape:
         return "refus en " + place(d) + " : SUMIF sans deux plages simples de même forme";
+    case DiagnosticCode::CircularReference:
+        return "refus en " + place(d) + " : calcul circulaire : " + d.detail;
+    case DiagnosticCode::MoreCycles:
+        return "refus : " + d.detail +
+               (d.detail == "1" ? " autre calcul circulaire" : " autres calculs circulaires");
+    case DiagnosticCode::TooManyReads:
+        return "refus en " + place(d) + " : trop de plages lues par les formules du classeur";
     }
     return "";
 }
@@ -118,4 +125,14 @@ std::string summary(const Sheet &sheet, size_t different_formulas)
 std::string summary(const std::vector<DefinedName> &names)
 {
     return std::to_string(names.size()) + " noms définis";
+}
+
+std::string order_summary(size_t ready, size_t blocked)
+{
+    std::string line = std::to_string(ready) +
+                       (ready > 1 ? " formules prêtes à calculer" : " formule prête à calculer");
+    if (blocked != 0)
+        line += ", " + std::to_string(blocked) +
+                (blocked > 1 ? " bloquées par un refus" : " bloquée par un refus");
+    return line;
 }

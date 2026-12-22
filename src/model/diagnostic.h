@@ -36,6 +36,9 @@ enum class DiagnosticCode {
     NameUnknown,
     NameUnsupported,
     SumRangeShape,
+    CircularReference,
+    MoreCycles, // no cell: how many are not reported
+    TooManyReads,
 };
 
 struct Diagnostic {

@@ -5,6 +5,7 @@
 #include "formula/workbook_formulas.h"
 #include "graph/areas.h"
 #include "graph/directory.h"
+#include "graph/order.h"
 #include "reader/xlsx_reader.h"
 
 static int run_read(const char *path, bool all)
@@ -19,7 +20,10 @@ static int run_read(const char *path, bool all)
     std::vector<SheetFormulas> formulas;
     std::vector<Diagnostic> refusals;
     read_formulas(workbook, formulas, refusals);
-    refuse_unresolved(workbook, read_directory(workbook), formulas, refusals);
+    Directory directory = read_directory(workbook);
+    refuse_unresolved(workbook, directory, formulas, refusals);
+    std::vector<CellIndex> order;
+    read_order(workbook, directory, formulas, order, refusals);
 
     for (size_t i = 0; i < workbook.sheets.size(); i++) {
         const Sheet &sheet = workbook.sheets[i];
@@ -35,6 +39,16 @@ static int run_read(const char *path, bool all)
         printf("%s\n", describe(d).c_str());
     for (const Diagnostic &d : refusals)
         printf("%s\n", describe(d).c_str());
+
+    size_t formula_cells = 0, blocked = 0;
+    for (size_t i = 0; i < workbook.sheets.size(); i++) {
+        for (const Cell &c : workbook.sheets[i].cells)
+            formula_cells += c.kind != CellKind::Constant;
+        for (int tree : formulas[i].tree_of)
+            blocked += tree == blocked_formula;
+    }
+    if (formula_cells != 0)
+        printf("%s\n", order_summary(order.size(), blocked).c_str());
     return 0;
 }
 

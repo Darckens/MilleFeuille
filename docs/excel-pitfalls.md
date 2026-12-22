@@ -76,6 +76,8 @@ Precedence, from strongest to weakest, according to
 
 ## Calculations
 
+- `IF` and `INDEX` use only some of the cells that they name. `mf` counts every cell they could read, so it can refuse
+  as circular a workbook that Excel may calculate. To be checked in Excel.
 - Excel seems to turn some results very close to zero into zero after a final subtraction. Enclosing
   parentheses are reported to disable it: `=1*(0.5-0.4-0.1)` and `=(0.5-0.4-0.1)` against `=0.5-0.4-0.1`. To be
   checked in Excel before relying on it.

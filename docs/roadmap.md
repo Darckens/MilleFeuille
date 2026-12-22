@@ -31,7 +31,7 @@ its tree differs.
 Calculation order, cycle detection, and the useful slice between the chosen inputs and outputs.
 
 1. What each formula reads: its cells, through its sheets and defined names. Done.
-2. The calculation order and the cycles.
+2. The calculation order and the cycles, see [record 0015](adr/0015-one-node-for-each-cell.md). Done.
 3. The useful slice.
 
 Step 2 does not check that the defined names and the sheets of a formula exist: this step does, when it

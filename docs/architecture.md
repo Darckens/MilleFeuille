@@ -18,7 +18,7 @@ flowchart LR
 | `model` | | the shared structures and the `BC12` references | done |
 | `reader` | an `.xlsx` file | a `Workbook`: cells, raw formulas, ranges of refused arrays, names, diagnostics | done |
 | `formula` | the formulas of a `Workbook` | the trees of each sheet, each different one once, and the refusals | done |
-| `graph` | the trees | the calculation order, reduced to what links inputs to outputs | the cells each formula reads |
+| `graph` | the trees | the calculation order, reduced to what links inputs to outputs | the calculation order and the cycles |
 | `codegen` | the graph | C++ | to do |
 | `batch` | scenarios | the run by blocks, embedded in the generated program | to do |
 | `cli` | the command line | what is printed and the exit code | `read` command |
@@ -58,12 +58,18 @@ References are stored **relative to the cell that holds them**. In a column that
 
 - **The workbook cannot be read:** the function returns `false` and fills a `Diagnostic`. Everything stops.
 - **A cell is not supported:** a `Diagnostic` joins the list of the workbook, the cell becomes
-  `CellKind::Refused`, and reading goes on to report everything at once. A refused cell will only prevent
-  compiling when a requested output depends on it.
+  `CellKind::Refused`, and reading goes on to report everything at once. `formula` and `graph` refuse cells too,
+  by marking them in `tree_of`. A formula that reads a refused cell, directly or not, is blocked: it is counted,
+  without a `Diagnostic` of its own. A refused cell will only prevent compiling when a requested output depends
+  on it.
+
+Every refusal of a cell must happen before `read_order`: one made later would not reach the formulas that read it.
 
 ## Known limits
 
 - `read_sheet` compares each array to each cell. It will be slow with thousands of arrays.
+- `read_order` looks at 200 million areas, columns of an area and spills at most. A sound workbook where a great many
+  formulas read areas hundreds of columns wide may be refused for it.
 - The whole workbook is loaded in memory.
 - `_x000D_` escapes in texts are not decoded.
 - ISO dates (`t="d"`) and files with prefixed tags (`x:worksheet`) are rejected with a message.
