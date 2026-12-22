@@ -1,16 +1,22 @@
-function(essai nom)
-  add_executable(test_${nom} test_${nom}.cpp)
-  target_compile_options(test_${nom} PRIVATE -Wall -Wextra -Wpedantic)
-  target_link_libraries(test_${nom} PRIVATE ${ARGN})
-  add_test(NAME ${nom} COMMAND test_${nom} ${CMAKE_CURRENT_SOURCE_DIR}/classeurs)
+function(add_check name)
+  add_executable(test_${name} test_${name}.cpp)
+  target_compile_options(test_${name} PRIVATE ${MILLEFEUILLE_WARNINGS})
+  target_link_libraries(test_${name} PRIVATE ${ARGN})
+  add_test(NAME ${name} COMMAND test_${name} ${CMAKE_CURRENT_SOURCE_DIR}/workbooks)
 endfunction()
 
-essai(reperes modele)
-essai(lecture lecture)
+add_check(cell_ref model)
+add_check(reader reader)
+add_check(messages messages)
 
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
-  add_test(NAME fichiers_abimes
-    COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/abime.py
-            $<TARGET_FILE:mf> ${CMAKE_CURRENT_SOURCE_DIR}/classeurs/tordu.xlsx)
+  add_test(NAME corrupt_workbooks
+    COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/corrupt_workbooks.py
+            $<TARGET_FILE:mf> ${CMAKE_CURRENT_SOURCE_DIR}/workbooks/unusual.xlsx)
+  add_test(NAME scripts COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/test_scripts.py)
+  add_test(NAME layers
+    COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/scripts/check_layers.py ${PROJECT_SOURCE_DIR}/src)
+  add_test(NAME hygiene
+    COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/scripts/check_hygiene.py ${PROJECT_SOURCE_DIR})
 endif()

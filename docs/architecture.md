@@ -1,62 +1,69 @@
 # Architecture
 
-## Le trajet d'un classeur
+## The path of a workbook
 
 ```mermaid
 flowchart LR
-    X[".xlsx"] --> L["lecture"]
-    L --> F["formule"]
-    F --> G["graphe"]
-    G --> E["emission"]
-    E --> P["programme natif"]
-    S["scénarios CSV"] --> P
-    P --> R["résultats CSV"]
+    X[".xlsx"] --> R["reader"]
+    R --> F["formula"]
+    F --> G["graph"]
+    G --> C["codegen"]
+    C --> P["native program"]
+    S["scenarios CSV"] --> P
+    P --> O["results CSV"]
 ```
 
-| Module | Reçoit | Produit | État |
+| Module | Receives | Produces | State |
 |---|---|---|---|
-| `modele` | | les structures communes et les repères `BC12` | fait |
-| `lecture` | un `.xlsx` | un `Classeur` : cellules, formules brutes, noms, refus | fait |
-| `formule` | le texte d'une formule | un arbre | à faire |
-| `graphe` | les arbres | l'ordre de calcul, réduit à ce qui relie entrées et sorties | à faire |
-| `emission` | le graphe | du C++ | à faire |
-| `lots` | des scénarios | l'exécution par blocs, embarquée dans le programme généré | à faire |
-| `cli` | la ligne de commande | l'affichage et le code de sortie | commande `lire` |
+| `model` | | the shared structures and the `BC12` references | done |
+| `reader` | an `.xlsx` file | a `Workbook`: cells, raw formulas, names, diagnostics | done |
+| `formula` | the text of a formula | a tree | to do |
+| `graph` | the trees | the calculation order, reduced to what links inputs to outputs | to do |
+| `codegen` | the graph | C++ | to do |
+| `batch` | scenarios | the run by blocks, embedded in the generated program | to do |
+| `cli` | the command line | what is printed and the exit code | `read` command |
 
-## Qui a le droit de connaître qui
+## Who may know whom
 
 ```mermaid
 flowchart BT
-    lecture --> modele
-    formule --> modele
-    graphe --> formule
-    emission --> graphe
-    cli --> lecture
-    cli --> emission
+    reader --> model
+    formula --> model
+    graph --> formula
+    codegen --> graph
+    cli --> reader
+    cli --> codegen
 ```
 
-- Chaque module est une bibliothèque CMake et déclare ses dépendances dans `CMakeLists.txt`.
-- `formule` ignore l'existence des fichiers. On la teste avec de simples chaînes.
-- pugixml et miniz ne sortent pas de `lecture`. Aucun en-tête du projet ne les inclut.
-- Seul `cli` écrit à l'écran et choisit le code de sortie : 0 si tout va bien, 1 si le classeur est illisible, 2 si la commande est mal formée.
+- Each module is a CMake library and declares its dependencies in `CMakeLists.txt`. The `layers` test checks
+  every `#include` against this diagram.
+- `formula` knows nothing about files. It is tested with plain strings.
+- pugixml and miniz stay inside `reader`. No header of the project includes them.
+- Only `cli` prints and picks the exit code: 0 when all is well, 1 when the workbook cannot be read, 2 when the
+  command is wrong.
+- Every text shown to the user is in `src/cli/messages_fr.cpp`. The other modules report codes.
 
-## L'idée centrale
+## The central idea
 
-Les références sont stockées **en relatif par rapport à la cellule qui les contient**. Dans une colonne recopiée, `C2*(1-$E$1)+A3-B3` et `C3*(1-$E$1)+A4-B4` deviennent le même arbre.
+References are stored **relative to the cell that holds them**. In a column that was filled down,
+`C2*(1-$E$1)+A3-B3` and `C3*(1-$E$1)+A4-B4` become the same tree.
 
-- Une formule partagée se lit sans réécrire de texte.
-- Une colonne recopiée se repère par égalité d'arbres, même si le fichier ne la déclare pas partagée.
-- `emission` peut produire une boucle au lieu d'une ligne de C++ par cellule.
+- A shared formula is read without rewriting any text.
+- A filled column is found by comparing trees, even when the file does not declare it as shared.
+- `codegen` can write one loop instead of one line of C++ per cell.
 
-## Deux sortes d'échec
+## Two kinds of failure
 
-- **Le classeur est illisible :** la fonction renvoie `false` et remplit `souci`. On s'arrête.
-- **Une cellule n'est pas gérée :** on ajoute un `Refus`, la case passe en `Nature::Refusee`, et la lecture continue pour tout signaler d'un coup. Un refus n'empêchera de compiler que si une sortie demandée en dépend.
+- **The workbook cannot be read:** the function returns `false` and fills a `Diagnostic`. Everything stops.
+- **A cell is not supported:** a `Diagnostic` joins the list of the workbook, the cell becomes
+  `CellKind::Refused`, and reading goes on to report everything at once. A refused cell will only prevent
+  compiling when a requested output depends on it.
 
-## Limites connues
+## Known limits
 
-- `lit_feuille` compare chaque matrice à chaque case. Ce sera lent avec des milliers de matrices.
-- Le classeur entier est chargé en mémoire.
-- Les textes échappés `_x000D_` ne sont pas décodés.
-- Les dates ISO (`t="d"`) et les fichiers aux balises préfixées (`x:worksheet`) sont rejetés avec un message.
-- L'option `date1904` du classeur n'est pas lue. Il faudra la traiter avant toute fonction de date.
+- `read_sheet` compares each array to each cell. It will be slow with thousands of arrays.
+- The whole workbook is loaded in memory.
+- `_x000D_` escapes in texts are not decoded.
+- ISO dates (`t="d"`) and files with prefixed tags (`x:worksheet`) are rejected with a message.
+- The `date1904` option of the workbook is not read. It must be handled before any date function.
+- Texts of the workbook are printed as they are, control characters included. A terminal may interpret them.

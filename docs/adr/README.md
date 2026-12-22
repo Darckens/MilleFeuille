@@ -1,0 +1,27 @@
+# Architecture decision records
+
+Each file records one decision that shapes the code, in the [MADR](https://adr.github.io/madr/) format: the
+context, the options, the outcome and what follows from it. A decision that changes is not edited: a new record
+replaces it, and the old one stays with its new status.
+
+| Record | Decision |
+|---|---|
+| [0001](0001-references-relative-to-their-cell.md) | References are stored relative to their cell |
+| [0002](0002-pugixml-and-miniz.md) | pugixml reads the XML and miniz the zip |
+| [0003](0003-hand-written-formula-parser.md) | The formula parser is written by hand |
+| [0004](0004-trees-in-a-vector.md) | Trees are kept in a `std::vector` |
+| [0005](0005-no-exceptions.md) | Failures are returned, not thrown |
+| [0006](0006-a-value-carries-its-type.md) | A value carries its type |
+| [0007](0007-no-fast-math.md) | No `-ffast-math` |
+| [0008](0008-about-fifteen-functions-to-start.md) | About fifteen functions to start with |
+| [0009](0009-the-name.md) | The name |
+| [0010](0010-diagnostic-codes.md) | Problems are reported as codes, and the texts are in one file |
+| [0011](0011-structures-and-free-functions.md) | Structures and free functions rather than classes |
+
+Add a record when a choice is made that a newcomer could reasonably reopen.
+
+## Still open
+
+- **The licence.** Without a `LICENSE` file, nobody has the right to reuse the code.
+- **The C++ compiler on the user's machine.** The generated program must be compiled somewhere: require a
+  compiler, embed one, or deliver a binary that is ready to run.

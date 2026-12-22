@@ -9,12 +9,12 @@ from xml.sax.saxutils import escape
 from openpyxl import Workbook, load_workbook
 from openpyxl.workbook.defined_name import DefinedName
 
-ici = Path(__file__).parent
-atelier = Path(tempfile.mkdtemp())
-brut, cuit = atelier / "brut", atelier / "cuit"
+here = Path(__file__).parent
+workshop = Path(tempfile.mkdtemp())
+raw, calculated = workshop / "raw", workshop / "calculated"
 
-# formule, valeur attendue selon les règles d'Excel
-PIEGES = [
+# formula, value expected from the rules of Excel
+PITFALLS = [
     ("=-2^2", 4),
     ("=0-2^2", -4),
     ("=2^3^2", 64),
@@ -52,20 +52,20 @@ PIEGES = [
 ]
 
 
-def grammaire():
+def grammar():
     wb = Workbook()
     f = wb.active
     f.title = "Pieges"
-    for i, (formule, _) in enumerate(PIEGES, 1):
-        f.cell(i, 1, formule)
+    for i, (formula, _) in enumerate(PITFALLS, 1):
+        f.cell(i, 1, formula)
     for i in (1, 2, 3):
         f.cell(i, 7, i)
-    an = wb.create_sheet("L'an 1")
-    an["A1"], an["A2"] = 42, 8
-    wb.save(brut / "grammaire.xlsx")
+    other = wb.create_sheet("L'an 1")
+    other["A1"], other["A2"] = 42, 8
+    wb.save(raw / "grammar.xlsx")
 
 
-def recopie():
+def filled_down():
     wb = Workbook()
     f = wb.active
     f.title = "Stock"
@@ -80,15 +80,15 @@ def recopie():
         f.cell(1, c, c - 6)
         for r in range(3, 21):
             f.cell(r, c, f"=$A{r}*{'GHIJ'[c-7]}$1")
-    wb.save(brut / "recopie.xlsx")
-    partage(brut / "recopie.xlsx", ["C3:C502", "G3:J20"])
+    wb.save(raw / "filled_down.xlsx")
+    share(raw / "filled_down.xlsx", ["C3:C502", "G3:J20"])
 
 
-def centrale():
+def solar_plant():
     wb = Workbook()
     h = wb.active
     h.title = "Hypotheses"
-    lignes = [
+    rows = [
         ("Puissance (MW)", 12, "puissance"),
         ("Heures equivalentes", 1250, "heures"),
         ("Prix de vente (EUR/MWh)", 68, "prix"),
@@ -102,12 +102,12 @@ def centrale():
         ("Taux d'actualisation", 0.06, "actualisation"),
         ("Scenario de prix", 2, "scenario"),
     ]
-    for r, (libelle, valeur, nom) in enumerate(lignes, 1):
-        h.cell(r, 1, libelle)
-        h.cell(r, 2, valeur)
-        wb.defined_names[nom] = DefinedName(nom, attr_text=f"Hypotheses!$B${r}")
-    for r, (n, nom, coef) in enumerate([(1, "bas", 0.8), (2, "central", 1), (3, "haut", 1.15)], 1):
-        h.cell(r, 5, n), h.cell(r, 6, nom), h.cell(r, 7, coef)
+    for r, (label, value, name) in enumerate(rows, 1):
+        h.cell(r, 1, label)
+        h.cell(r, 2, value)
+        wb.defined_names[name] = DefinedName(name, attr_text=f"Hypotheses!$B${r}")
+    for r, (n, name, coef) in enumerate([(1, "bas", 0.8), (2, "central", 1), (3, "haut", 1.15)], 1):
+        h.cell(r, 5, n), h.cell(r, 6, name), h.cell(r, 7, coef)
 
     p = wb.create_sheet("Projection")
     for c, t in enumerate(["annee", "production", "tarif", "recettes", "charges",
@@ -133,10 +133,10 @@ def centrale():
         ("Verdict", '=IF(AND(B1>0,B2>=1.1),"finançable","à revoir")'),
     ], 1):
         s.cell(r, 1, t), s.cell(r, 2, f)
-    wb.save(brut / "centrale.xlsx")
+    wb.save(raw / "solar_plant.xlsx")
 
 
-def refus():
+def unsupported():
     wb = Workbook()
     f = wb.active
     f.title = "Refus"
@@ -148,135 +148,135 @@ def refus():
     f["C4"] = "=C3+1"
     f["C5"] = "=NOW()"
     f["C6"] = "=MEDIAN(A1:A3)"
-    wb.save(brut / "refus.xlsx")
+    wb.save(raw / "unsupported.xlsx")
 
 
-def tordu():
-    """écrit à la main, pour les cas permis par le format que les autres classeurs n'ont pas"""
-    norme = "http://schemas.openxmlformats.org"
-    calcul = f'xmlns="{norme}/spreadsheetml/2006/main"'
-    lien = f"{norme}/officeDocument/2006/relationships"
+def unusual():
+    """Written by hand, for what the format allows and the other workbooks lack."""
+    base = "http://schemas.openxmlformats.org"
+    main_ns = f'xmlns="{base}/spreadsheetml/2006/main"'
+    rel_ns = f"{base}/officeDocument/2006/relationships"
 
-    def liens(*triplets):
-        corps = "".join(f'<Relationship Id="{i}" Type="{lien}/{t}" Target="{c}"/>' for i, t, c in triplets)
-        return f'<Relationships xmlns="{norme}/package/2006/relationships">{corps}</Relationships>'
+    def relations(*triples):
+        body = "".join(f'<Relationship Id="{i}" Type="{rel_ns}/{t}" Target="{c}"/>' for i, t, c in triples)
+        return f'<Relationships xmlns="{base}/package/2006/relationships">{body}</Relationships>'
 
-    pieces = {
-        "_rels/.rels": liens(("a", "officeDocument", "/xl/workbook.xml")),
-        "xl/_rels/workbook.xml.rels": liens(
+    parts = {
+        "_rels/.rels": relations(("a", "officeDocument", "/xl/workbook.xml")),
+        "xl/_rels/workbook.xml.rels": relations(
             ("x1", "worksheet", "worksheets/zoe.xml"), ("x2", "chartsheet", "chartsheets/dessin.xml"),
             ("x3", "worksheet", "/xl/worksheets/abel.xml"), ("x4", "sharedStrings", "sharedStrings.xml")),
-        "xl/workbook.xml": f"""<workbook {calcul} xmlns:r="{lien}"><sheets>
+        "xl/workbook.xml": f"""<workbook {main_ns} xmlns:r="{rel_ns}"><sheets>
             <sheet name="Première" sheetId="4" r:id="x1"/><sheet name="Dessin" sheetId="2" r:id="x2"/>
             <sheet name="Dernière" sheetId="9" r:id="x3"/></sheets><definedNames>
             <definedName name="seuil">Première!$A$2</definedName>
             <definedName name="seuil" localSheetId="2">Dernière!$A$3</definedName></definedNames></workbook>""",
-        "xl/sharedStrings.xml": f"""<sst {calcul}><si><t>été &amp; &lt;hiver&gt;</t></si>
+        "xl/sharedStrings.xml": f"""<sst {main_ns}><si><t>été &amp; &lt;hiver&gt;</t></si>
             <si><r><rPr><b/></rPr><t>gras</t></r><r><t xml:space="preserve"> puis maigre</t></r>
             <rPh sb="0" eb="1"><t>ignoré</t></rPh></si><si><t xml:space="preserve">   </t></si></sst>""",
-        "xl/worksheets/zoe.xml": f"""<worksheet {calcul}><sheetData>
+        "xl/worksheets/zoe.xml": f"""<worksheet {main_ns}><sheetData>
             <row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c></row>
             <row><c><v>7</v></c><c><v>1.5E-7</v></c></row>
             <row r="5"><c><v>9</v></c><c r="D5" s="3"/></row></sheetData></worksheet>""",
-        "xl/worksheets/abel.xml": f"""<worksheet {calcul}><sheetData>
+        "xl/worksheets/abel.xml": f"""<worksheet {main_ns}><sheetData>
             <row r="1"><c r="A1"><f t="array" ref="A1:A2">Première!A2:B2*2</f><v>14</v></c>
             <c r="C1"><f t="dataTable" ref="C1:C2" dt2D="0" dtr="0" r1="A3"/><v>1</v></c></row>
             <row r="2"><c r="A2"><v>14</v></c><c r="C2"><v>2</v></c></row>
             <row r="3"><c r="A3"><v>5</v></c></row></sheetData></worksheet>""",
-        "xl/chartsheets/dessin.xml": f"<chartsheet {calcul}/>",
+        "xl/chartsheets/dessin.xml": f"<chartsheet {main_ns}/>",
     }
-    with zipfile.ZipFile(ici / "tordu.xlsx", "w", zipfile.ZIP_DEFLATED) as z:
-        for nom, texte in pieces.items():
-            z.writestr(nom, '<?xml version="1.0" encoding="UTF-8"?>\n' + texte)
+    with zipfile.ZipFile(here / "unusual.xlsx", "w", zipfile.ZIP_DEFLATED) as z:
+        for name, text in parts.items():
+            z.writestr(name, '<?xml version="1.0" encoding="UTF-8"?>\n' + text)
 
 
-def sans_ref():
-    """tordu.xlsx, dont on abîme l'étendue d'une matrice puis d'une table de données"""
-    with zipfile.ZipFile(ici / "tordu.xlsx") as z:
-        pieces = {n: z.read(n).decode() for n in z.namelist()}
-    for fichier, avant, apres in (("matrice_sans_ref.xlsx", ' ref="A1:A2"', ""),
-                                  ("table_ref_illisible.xlsx", ' ref="C1:C2"', ' ref="C1:"')):
-        with zipfile.ZipFile(ici / fichier, "w", zipfile.ZIP_DEFLATED) as z:
-            for nom, texte in pieces.items():
-                z.writestr(nom, texte.replace(avant, apres))
+def without_range():
+    """unusual.xlsx, with the range of its array missing, then the range of its data table damaged."""
+    with zipfile.ZipFile(here / "unusual.xlsx") as z:
+        parts = {n: z.read(n).decode() for n in z.namelist()}
+    for file, before, after in (("array_without_range.xlsx", ' ref="A1:A2"', ""),
+                                ("table_with_bad_range.xlsx", ' ref="C1:C2"', ' ref="C1:"')):
+        with zipfile.ZipFile(here / file, "w", zipfile.ZIP_DEFLATED) as z:
+            for name, text in parts.items():
+                z.writestr(name, text.replace(before, after))
 
 
-def retouche(chemin, sur_cellule):
-    """repasse sur chaque cellule à formule des feuilles, sans toucher au reste du fichier"""
-    with zipfile.ZipFile(chemin) as z:
-        pieces = {n: z.read(n) for n in z.namelist()}
-    for nom in pieces:
-        m = re.fullmatch(r"xl/worksheets/sheet(\d+)\.xml", nom)
+def rewrite(path, on_cell):
+    """Rewrites each formula cell of the sheets and leaves the rest of the file alone."""
+    with zipfile.ZipFile(path) as z:
+        parts = {n: z.read(n) for n in z.namelist()}
+    for name in parts:
+        m = re.fullmatch(r"xl/worksheets/sheet(\d+)\.xml", name)
         if m:
-            texte = pieces[nom].decode()
-            pieces[nom] = re.sub(
+            text = parts[name].decode()
+            parts[name] = re.sub(
                 r'<c r="([A-Z]+\d+)"[^>]*>(<f.*?</f>|<f[^>]*/>)<v ?/?>(?:</v>)?</c>',
-                lambda c: sur_cellule(int(m[1]) - 1, c[1], c[2]), texte).encode()
-    with zipfile.ZipFile(chemin, "w", zipfile.ZIP_DEFLATED) as z:
-        for nom, octets in pieces.items():
-            z.writestr(nom, octets)
+                lambda c: on_cell(int(m[1]) - 1, c[1], c[2]), text).encode()
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, content in parts.items():
+            z.writestr(name, content)
 
 
-def partage(chemin, plages):
-    dans = {}
-    for si, plage in enumerate(plages):
-        for ligne in Workbook().active[plage]:
-            for c in ligne:
-                dans[c.coordinate] = si
+def share(path, ranges):
+    group_of = {}
+    for si, area in enumerate(ranges):
+        for row in Workbook().active[area]:
+            for c in row:
+                group_of[c.coordinate] = si
 
-    def recoud(_, ref, f):
-        if ref in dans:
-            si = dans[ref]
-            if plages[si].startswith(ref + ":"):
-                f = f.replace("<f>", f'<f t="shared" ref="{plages[si]}" si="{si}">')
+    def stitch(_, ref, f):
+        if ref in group_of:
+            si = group_of[ref]
+            if ranges[si].startswith(ref + ":"):
+                f = f.replace("<f>", f'<f t="shared" ref="{ranges[si]}" si="{si}">')
             else:
                 f = f'<f t="shared" si="{si}"/>'
         return f'<c r="{ref}">{f}<v/></c>'
 
-    retouche(chemin, recoud)
+    rewrite(path, stitch)
 
 
-def memorise(nom, impose=None):
-    calcule = load_workbook(cuit / nom, data_only=True)
+def store_results(name, forced=None):
+    results = load_workbook(calculated / name, data_only=True)
 
-    def remplit(feuille, ref, f):
-        v = calcule.worksheets[feuille][ref].value
-        if impose and feuille == 0:
-            v = impose.get(ref, v)
+    def fill(sheet, ref, f):
+        v = results.worksheets[sheet][ref].value
+        if forced and sheet == 0:
+            v = forced.get(ref, v)
         if v is None:
             v = ""
         if isinstance(v, bool):
-            genre, v = ' t="b"', int(v)
+            kind, v = ' t="b"', int(v)
         elif isinstance(v, str):
-            genre = ' t="e"' if v.startswith("#") else ' t="str"'
+            kind = ' t="e"' if v.startswith("#") else ' t="str"'
         else:
-            genre, v = "", repr(v)
-        return f'<c r="{ref}"{genre}>{f}<v>{escape(str(v))}</v></c>'
+            kind, v = "", repr(v)
+        return f'<c r="{ref}"{kind}>{f}<v>{escape(str(v))}</v></c>'
 
-    retouche(brut / nom, remplit)
+    rewrite(raw / name, fill)
 
 
 if __name__ == "__main__":
-    brut.mkdir(), cuit.mkdir()
-    for fabrique in (grammaire, recopie, centrale, refus):
-        fabrique()
-    tordu()
-    sans_ref()
+    raw.mkdir(), calculated.mkdir()
+    for make in (grammar, filled_down, solar_plant, unsupported):
+        make()
+    unusual()
+    without_range()
     subprocess.run(["soffice", "--headless", "--convert-to", "xlsx:Calc MS Excel 2007 XML",
-                    "--outdir", cuit, *sorted(brut.glob("*.xlsx"))],
+                    "--outdir", calculated, *sorted(raw.glob("*.xlsx"))],
                    check=True, stdout=subprocess.DEVNULL)
 
-    calc = load_workbook(cuit / "grammaire.xlsx", data_only=True)["Pieges"]
-    for i, (formule, attendu) in enumerate(PIEGES, 1):
-        if calc.cell(i, 1).value != attendu:
-            raise SystemExit(f"désaccord sur {formule} : {calc.cell(i, 1).value!r}")
+    calc = load_workbook(calculated / "grammar.xlsx", data_only=True)["Pieges"]
+    for i, (formula, expected) in enumerate(PITFALLS, 1):
+        if calc.cell(i, 1).value != expected:
+            raise SystemExit(f"disagreement on {formula}: {calc.cell(i, 1).value!r}")
 
-    memorise("grammaire.xlsx", {f"A{i}": v for i, (_, v) in enumerate(PIEGES, 1)})
-    memorise("recopie.xlsx")
-    memorise("centrale.xlsx")
-    for f in brut.glob("*.xlsx"):
-        (ici / f.name).write_bytes(f.read_bytes())
-    with open(ici / "grammaire.csv", "w", newline="") as sortie:
-        ecrit = csv.writer(sortie)
-        ecrit.writerow(["cellule", "formule", "attendu"])
-        ecrit.writerows((f"A{i}", f, v) for i, (f, v) in enumerate(PIEGES, 1))
+    store_results("grammar.xlsx", {f"A{i}": v for i, (_, v) in enumerate(PITFALLS, 1)})
+    store_results("filled_down.xlsx")
+    store_results("solar_plant.xlsx")
+    for f in raw.glob("*.xlsx"):
+        (here / f.name).write_bytes(f.read_bytes())
+    with open(here / "grammar.csv", "w", newline="") as output:
+        writer = csv.writer(output, lineterminator="\n")
+        writer.writerow(["cell", "formula", "expected"])
+        writer.writerows((f"A{i}", f, v) for i, (f, v) in enumerate(PITFALLS, 1))

@@ -1,33 +1,42 @@
 cmake_minimum_required(VERSION 3.24)
 project(millefeuille VERSION 0.1.0 LANGUAGES C CXX)
 
-option(MILLEFEUILLE_SURVEILLE "Compile avec les détecteurs d'erreurs mémoire" OFF)
+option(MILLEFEUILLE_SANITIZE "Build with the memory error detectors" OFF)
+option(MILLEFEUILLE_STRICT "Treat warnings as errors" OFF)
+
+set(MILLEFEUILLE_WARNINGS -Wall -Wextra -Wpedantic)
+if(MILLEFEUILLE_STRICT)
+  list(APPEND MILLEFEUILLE_WARNINGS -Werror)
+endif()
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-if(MILLEFEUILLE_SURVEILLE)
+if(MILLEFEUILLE_SANITIZE)
   add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
   add_link_options(-fsanitize=address,undefined)
 endif()
 
-include(cmake/dependances.cmake)
+include(cmake/dependencies.cmake)
 
-function(module nom)
-  add_library(${nom} STATIC ${ARGN})
-  target_include_directories(${nom} PUBLIC ${PROJECT_SOURCE_DIR}/src)
-  target_compile_options(${nom} PRIVATE -Wall -Wextra -Wpedantic)
+function(add_module name)
+  add_library(${name} STATIC ${ARGN})
+  target_include_directories(${name} PUBLIC ${PROJECT_SOURCE_DIR}/src)
+  target_compile_options(${name} PRIVATE ${MILLEFEUILLE_WARNINGS})
 endfunction()
 
-module(modele src/modele/reperes.cpp)
+add_module(model src/model/cell_ref.cpp)
 
-module(lecture src/lecture/xlsx.cpp)
-target_link_libraries(lecture PUBLIC modele PRIVATE miniz pugixml::pugixml)
+add_module(reader src/reader/xlsx_reader.cpp)
+target_link_libraries(reader PUBLIC model PRIVATE miniz pugixml::pugixml)
+
+add_module(messages src/cli/messages_fr.cpp)
+target_link_libraries(messages PUBLIC model)
 
 add_executable(mf src/cli/main.cpp)
-target_compile_options(mf PRIVATE -Wall -Wextra -Wpedantic)
-target_link_libraries(mf PRIVATE lecture)
+target_compile_options(mf PRIVATE ${MILLEFEUILLE_WARNINGS})
+target_link_libraries(mf PRIVATE reader messages)
 
 include(CTest)
 if(BUILD_TESTING)

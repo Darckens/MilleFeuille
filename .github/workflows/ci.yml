@@ -1,28 +1,53 @@
-name: ci
+name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
 
-permissions:
-  contents: read
+permissions: {}
+
+concurrency:
+  # only a newer push to a pull request cancels a run: every commit on main keeps its result
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   tests:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
         preset: [dev, release]
-        compilateur:
+        compiler:
           - { cc: gcc, cxx: g++ }
           - { cc: clang, cxx: clang++ }
     env:
-      CC: ${{ matrix.compilateur.cc }}
-      CXX: ${{ matrix.compilateur.cxx }}
+      CC: ${{ matrix.compiler.cc }}
+      CXX: ${{ matrix.compiler.cxx }}
+      PRESET: ${{ matrix.preset }}
     steps:
-      - uses: actions/checkout@v6
-      - run: cmake --preset ${{ matrix.preset }}
-      - run: cmake --build --preset ${{ matrix.preset }} -j
-      - run: ctest --preset ${{ matrix.preset }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cmake --preset "$PRESET" -DMILLEFEUILLE_STRICT=ON
+      - run: cmake --build --preset "$PRESET" -j
+      - run: ctest --preset "$PRESET"
+
+  style:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # the messages of the whole history are checked
+          fetch-depth: 0
+          persist-credentials: false
+      - run: clang-format-18 --version || sudo apt-get install -y clang-format-18
+      - run: find src tests -name '*.cpp' -o -name '*.h' | xargs clang-format-18 --dry-run -Werror
+      - run: python3 scripts/check_commit_message.py --range HEAD

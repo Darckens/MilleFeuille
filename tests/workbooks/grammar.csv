@@ -1,4 +1,4 @@
-cellule,formule,attendu
+cell,formula,expected
 A1,=-2^2,4
 A2,=0-2^2,-4
 A3,=2^3^2,64

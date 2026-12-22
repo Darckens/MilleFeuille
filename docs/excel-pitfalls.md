@@ -1,0 +1,54 @@
+# Excel pitfalls
+
+## The format
+
+- An `.xlsx` file is a zip of XML. The order of the sheets comes from `workbook.xml`, their file from
+  `workbook.xml.rels`. One cannot be deduced from the other.
+- Link targets are relative or absolute (`/xl/...`).
+- A text is in `sharedStrings.xml` (`t="s"`), in place (`t="inlineStr"`) or comes from a formula (`t="str"`).
+- A formatted text is split into `<r>` runs. The `<rPh>` elements are phonetic hints, to be ignored.
+- pugixml drops a text made only of spaces by default, hence the `parse_ws_pcdata_single` option.
+- The `r="A1"` positions are optional on rows and cells.
+- A chart sheet counts in `localSheetId`, even though it holds no cell.
+
+## Formulas in the file
+
+- A shared formula (`t="shared"`) has its text in one cell only. The others carry just the `si` number, which is
+  local to the sheet.
+- An array formula (`t="array"`) is written in its first cell only. Its neighbours look like constants: they must
+  be refused too, or the result is silently wrong. Only `ref` tells how far it extends: when it is missing or
+  cannot be read, the workbook is rejected.
+- A data table (`t="dataTable"`) looks the same. The file records its input cells (`r1`, `r2`): scenarios could
+  be read from them one day.
+
+## The grammar
+
+Precedence, from strongest to weakest, according to
+[Microsoft](https://support.microsoft.com/en-us/excel/calculation-operators-and-precedence-in-excel):
+
+1. references: `:`, space (intersection), `,` (union)
+2. unary minus
+3. `%`
+4. `^`
+5. `*` `/`
+6. `+` `-`
+7. `&`
+8. comparisons
+
+- `-2^2` is 4, but `0-2^2` is -4.
+- Equal precedence goes from left to right, even for `^`: `2^3^2` is 64.
+- A comma separates arguments inside a call and joins references elsewhere.
+- Spaces do not matter, except between two references where they mean intersection. Intersection and union: to
+  be refused.
+- `LOG10(` is a function, `LOG10` alone is a cell.
+- An argument may be empty: `IF(TRUE,,5)` is 0.
+- An apostrophe is doubled in a sheet name: `'L''an 1'!A1`.
+- Text comparison ignores case: `"A"="a"` is true.
+- `ROUND` rounds halves away from zero: `ROUND(-2.5,0)` is -3.
+
+## Calculations
+
+- Excel seems to turn some results very close to zero into zero after a subtraction. To be checked in Excel
+  before relying on it.
+- The test workbooks were calculated by LibreOffice, with 15 digits. See
+  [tests/workbooks](../tests/workbooks/README.md).
