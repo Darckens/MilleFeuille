@@ -36,3 +36,6 @@ struct Token {
 
 // on failure, returns false and says why in problem, whose sheet and cell are left to the caller
 bool read_tokens(const std::string &formula, std::vector<Token> &tokens, Diagnostic &problem);
+
+// from 1, in characters, for a start in bytes
+int character_position(const std::string &formula, size_t start);

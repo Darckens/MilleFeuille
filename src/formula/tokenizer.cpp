@@ -228,7 +228,7 @@ static bool read_token(const std::string &formula, Token &token, DiagnosticCode 
     return read_symbol(formula, token, code);
 }
 
-static int character_position(const std::string &formula, size_t start)
+int character_position(const std::string &formula, size_t start)
 {
     int position = 1;
     // the following bytes of a utf-8 character are 0x80 to 0xBF

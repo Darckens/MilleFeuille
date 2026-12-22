@@ -28,7 +28,10 @@ endfunction()
 
 add_module(model src/model/cell_ref.cpp)
 
-add_module(formula src/formula/tokenizer.cpp)
+add_module(formula
+  src/formula/parser.cpp
+  src/formula/tokenizer.cpp
+  src/formula/tree_writer.cpp)
 target_link_libraries(formula PUBLIC model)
 
 add_module(reader src/reader/xlsx_reader.cpp)

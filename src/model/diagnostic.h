@@ -22,6 +22,12 @@ enum class DiagnosticCode {
     TextUnclosed,
     SheetNameUnclosed,
     SheetNameInvalid,
+    OperandMissing,
+    TokenUnexpected,
+    ParenthesisUnclosed,
+    FormulaTooLong,
+    FormulaTooDeep,
+    ReferenceOutside,
 };
 
 struct Diagnostic {

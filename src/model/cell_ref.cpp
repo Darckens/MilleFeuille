@@ -2,9 +2,6 @@
 
 #include <algorithm>
 
-static const int last_row = 1048576;
-static const int last_column = 16384;
-
 const char *read_cell_ref(const char *text, int &row, int &column)
 {
     int c = 0, r = 0;

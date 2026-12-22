@@ -45,6 +45,15 @@ std::string describe(const Diagnostic &d)
     case DiagnosticCode::SheetNameUnclosed:
         return refusal_at(d, "nom de feuille sans apostrophe fermante, ouvert en");
     case DiagnosticCode::SheetNameInvalid: return refusal_at(d, "nom de feuille non géré en");
+    case DiagnosticCode::OperandMissing: return refusal_at(d, "il manque une valeur en");
+    case DiagnosticCode::TokenUnexpected: return refusal_at(d, "élément inattendu en");
+    case DiagnosticCode::ParenthesisUnclosed:
+        return refusal_at(d, "parenthèse jamais fermée, ouverte en");
+    case DiagnosticCode::FormulaTooLong:
+        return "refus en " + place(d) + " : formule de plus de 8192 caractères";
+    case DiagnosticCode::FormulaTooDeep: return refusal_at(d, "formule trop imbriquée en");
+    case DiagnosticCode::ReferenceOutside:
+        return "refus en " + place(d) + " : référence hors de la feuille";
     }
     return "";
 }
