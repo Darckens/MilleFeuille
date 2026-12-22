@@ -1,64 +1,64 @@
 #include <cstdio>
 #include <cstring>
 
-#include "lecture/xlsx.h"
-#include "modele/reperes.h"
+#include "model/cell_ref.h"
+#include "reader/xlsx_reader.h"
 
-static void montre(const Case &c)
+static void print_cell(const Cell &c)
 {
-    printf("  %-8s", ecrit_repere(c.ligne, c.colonne).c_str());
+    printf("  %-8s", write_cell_ref(c.row, c.column).c_str());
 
-    switch (c.memoire.genre) {
-    case Genre::Vide: printf("(vide)"); break;
-    case Genre::Nombre: printf("%.15g", c.memoire.nombre); break;
-    case Genre::Booleen: printf("%s", c.memoire.nombre != 0 ? "VRAI" : "FAUX"); break;
-    case Genre::Texte: printf("\"%s\"", c.memoire.texte.c_str()); break;
-    case Genre::Erreur: printf("%s", c.memoire.texte.c_str()); break;
+    switch (c.cached.type) {
+    case ValueType::Empty: printf("(vide)"); break;
+    case ValueType::Number: printf("%.15g", c.cached.number); break;
+    case ValueType::Boolean: printf("%s", c.cached.number != 0 ? "VRAI" : "FAUX"); break;
+    case ValueType::Text: printf("\"%s\"", c.cached.text.c_str()); break;
+    case ValueType::Error: printf("%s", c.cached.text.c_str()); break;
     }
 
-    if (c.nature == Nature::Suiveuse)
-        printf("   suit le groupe %d", c.groupe);
-    else if (c.nature == Nature::Refusee)
+    if (c.kind == CellKind::SharedFormula)
+        printf("   suit le groupe %d", c.shared_group);
+    else if (c.kind == CellKind::Refused)
         printf("   refusée");
-    else if (c.nature == Nature::Formule)
-        printf("   =%s", c.formule.c_str());
+    else if (c.kind == CellKind::Formula)
+        printf("   =%s", c.formula.c_str());
     printf("\n");
 }
 
-static int lire(const char *chemin, bool tout)
+static int run_read(const char *path, bool all)
 {
-    Classeur classeur;
-    std::string souci;
-    if (!ouvre_xlsx(chemin, classeur, souci)) {
-        fprintf(stderr, "%s : %s\n", chemin, souci.c_str());
+    Workbook workbook;
+    std::string problem;
+    if (!read_xlsx(path, workbook, problem)) {
+        fprintf(stderr, "%s : %s\n", path, problem.c_str());
         return 1;
     }
 
-    for (const Feuille &feuille : classeur.feuilles) {
-        size_t formules = 0;
-        for (const Case &c : feuille.cases)
-            formules += c.nature != Nature::Constante;
-        printf("%s : %zu cellules, dont %zu calculées\n", feuille.nom.c_str(), feuille.cases.size(),
-               formules);
-        if (tout)
-            for (const Case &c : feuille.cases)
-                montre(c);
+    for (const Sheet &sheet : workbook.sheets) {
+        size_t formulas = 0;
+        for (const Cell &c : sheet.cells)
+            formulas += c.kind != CellKind::Constant;
+        printf("%s : %zu cellules, dont %zu calculées\n", sheet.name.c_str(), sheet.cells.size(),
+               formulas);
+        if (all)
+            for (const Cell &c : sheet.cells)
+                print_cell(c);
     }
 
-    if (!classeur.noms.empty())
-        printf("%zu noms définis\n", classeur.noms.size());
-    for (const Refus &r : classeur.refus)
-        printf("refus en %s!%s : %s\n", classeur.feuilles[r.feuille].nom.c_str(),
-               ecrit_repere(r.ligne, r.colonne).c_str(), r.raison.c_str());
+    if (!workbook.names.empty())
+        printf("%zu noms définis\n", workbook.names.size());
+    for (const Refusal &r : workbook.refusals)
+        printf("refus en %s!%s : %s\n", workbook.sheets[r.sheet].name.c_str(),
+               write_cell_ref(r.row, r.column).c_str(), r.reason.c_str());
     return 0;
 }
 
 int main(int argc, char **argv)
 {
-    bool tout = argc == 4 && strcmp(argv[3], "--tout") == 0;
-    if ((argc != 3 && !tout) || strcmp(argv[1], "lire") != 0) {
-        fprintf(stderr, "usage : mf lire classeur.xlsx [--tout]\n");
+    bool all = argc == 4 && strcmp(argv[3], "--all") == 0;
+    if ((argc != 3 && !all) || strcmp(argv[1], "read") != 0) {
+        fprintf(stderr, "usage : mf read classeur.xlsx [--all]\n");
         return 2;
     }
-    return lire(argv[2], tout);
+    return run_read(argv[2], all);
 }

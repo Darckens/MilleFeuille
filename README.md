@@ -29,11 +29,11 @@ cmake --build --preset release
 ## Utiliser
 
 ```
-./build/release/mf lire classeur.xlsx
-./build/release/mf lire classeur.xlsx --tout
+./build/release/mf read classeur.xlsx
+./build/release/mf read classeur.xlsx --all
 ```
 
-`--tout` affiche chaque cellule, sa valeur et sa formule. Le classeur n'est jamais modifié.
+`--all` affiche chaque cellule, sa valeur et sa formule. Le classeur n'est jamais modifié.
 
 ## Tester
 
