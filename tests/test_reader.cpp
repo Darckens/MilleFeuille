@@ -96,6 +96,13 @@ static void test_unusual()
     }
 
     CHECK(t.names.size() == 2 && t.names[0].sheet == -1 && t.names[1].sheet == 2);
+
+    CHECK(t.sheets[0].spills.empty() && t.sheets[2].spills.size() == 2);
+    if (t.sheets[2].spills.size() == 2) {
+        const Range &array = t.sheets[2].spills[0], &table = t.sheets[2].spills[1];
+        CHECK(array.top == 1 && array.left == 1 && array.bottom == 2 && array.right == 1);
+        CHECK(table.top == 1 && table.left == 3 && table.bottom == 2 && table.right == 3);
+    }
 }
 
 static Diagnostic rejection(const char *file)

@@ -1,15 +1,15 @@
 #include "reader/xlsx_reader.h"
 
-#include <charconv>
-#include <cmath>
-#include <cstdlib>
+#include <algorithm>
 #include <cstring>
 #include <map>
+#include <utility>
 
 #include <miniz.h>
 #include <pugixml.hpp>
 
 #include "model/cell_ref.h"
+#include "reader/cell_value.h"
 
 struct Archive {
     mz_zip_archive zip = {};
@@ -72,66 +72,15 @@ static bool read_links(Archive &archive, const std::string &part,
     return true;
 }
 
-// formatted text is split into <r> runs
-static std::string join_runs(pugi::xml_node n)
+// sorts the places, each one a row then a column
+static bool all_different(std::vector<std::pair<int, int>> &places, const Sheet &sheet,
+                          Diagnostic &problem)
 {
-    std::string text = n.child("t").text().get();
-    for (pugi::xml_node run : n.children("r"))
-        text += run.child("t").text().get();
-    return text;
-}
-
-static bool read_number(const char *text, double &x)
-{
-    char *end;
-    x = strtod(text, &end);
-    // strtod also accepts "nan" and "inf"
-    return end != text && *end == '\0' && std::isfinite(x);
-}
-
-// the whole text, digits only: as_int reads "abc" as 0 and "1.5" as 1, and clamps large numbers
-static bool read_whole(const char *text, int &number)
-{
-    auto [rest, error] = std::from_chars(text, text + strlen(text), number);
-    // from_chars also accepts a minus sign
-    return *text != '-' && error == std::errc() && *rest == '\0';
-}
-
-static bool read_value(pugi::xml_node c, const std::vector<std::string> &strings, Value &value)
-{
-    std::string type = c.attribute("t").as_string("n");
-
-    if (type == "inlineStr") {
-        value.type = ValueType::Text;
-        value.text = join_runs(c.child("is"));
+    std::sort(places.begin(), places.end());
+    auto twice = std::adjacent_find(places.begin(), places.end());
+    if (twice == places.end())
         return true;
-    }
-
-    pugi::xml_node v = c.child("v");
-    if (!v)
-        return true;
-    const char *raw = v.text().get();
-
-    if (type == "str" || type == "e") {
-        value.type = type == "e" ? ValueType::Error : ValueType::Text;
-        value.text = raw;
-        return true;
-    }
-    if (type == "s") {
-        int index = 0;
-        if (!read_whole(raw, index) || size_t(index) >= strings.size())
-            return false;
-        value.type = ValueType::Text;
-        value.text = strings[size_t(index)];
-        return true;
-    }
-    if (type == "n" || type == "b") {
-        // a formula that was never calculated
-        if (*raw == '\0')
-            return true;
-        value.type = type == "b" ? ValueType::Boolean : ValueType::Number;
-        return read_number(raw, value.number);
-    }
+    problem = {DiagnosticCode::CellTwice, sheet.name, twice->first, twice->second, ""};
     return false;
 }
 
@@ -156,7 +105,8 @@ static bool read_sheet(Archive &archive, const std::string &part,
     }
 
     Sheet &sheet = workbook.sheets[index];
-    std::vector<Range> spills;
+    // of every cell, even empty: nothing says which of two cells at the same place is right
+    std::vector<std::pair<int, int>> places;
     int row = 0;
 
     for (pugi::xml_node row_node : rows.children("row")) {
@@ -178,6 +128,7 @@ static bool read_sheet(Archive &archive, const std::string &part,
             } else if (cell.column > last_column)
                 return refuse_position(problem, sheet, std::to_string(cell.column));
             column = cell.column;
+            places.push_back({cell.row, cell.column});
 
             if (!read_value(c, strings, cell.cached)) {
                 problem = {DiagnosticCode::ValueInvalid, sheet.name, cell.row, cell.column, ""};
@@ -209,7 +160,10 @@ static bool read_sheet(Archive &archive, const std::string &part,
                                    ""};
                         return false;
                     }
-                    spills.push_back(range);
+                    // this cell is already refused: only a range that covers others is kept
+                    if (range.top != cell.row || range.bottom != cell.row ||
+                        range.left != cell.column || range.right != cell.column)
+                        sheet.spills.push_back(range);
                 }
             }
 
@@ -220,13 +174,13 @@ static bool read_sheet(Archive &archive, const std::string &part,
 
     // only the first cell of an array holds the formula: without this pass,
     // its neighbours would look like constants
-    for (const Range &s : spills)
+    for (const Range &s : sheet.spills)
         for (Cell &cell : sheet.cells)
             if (cell.row >= s.top && cell.row <= s.bottom && cell.column >= s.left &&
                 cell.column <= s.right)
                 cell.kind = CellKind::Refused;
 
-    return true;
+    return all_different(places, sheet, problem);
 }
 
 bool read_xlsx(const std::string &path, Workbook &workbook, Diagnostic &problem)

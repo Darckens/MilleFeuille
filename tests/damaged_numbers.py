@@ -57,6 +57,7 @@ def group_refused(ref):
     return f"refus en Stock!{ref} : groupe de formules partagées introuvable ou ambigu\n"
 
 
+one_ready = "1 formule prête à calculer\n"
 one_cell = row(cell("A1", "<v>1</v>"))
 failures = []
 
@@ -75,15 +76,15 @@ def check(label, rows, code, expected, name_attributes=""):
 # the text and its follower carry the same damaged number, which must not join them
 for si in ["abc", "", "1.5", "-", "+0", " 0", "0 ", "-1", "3000000000"]:
     rows = row(cell("A1", shared(si, "1+1")) + cell("B1", shared(si)))
-    check(f"si [{si}]", rows, 0, good(2, "2 calculées, 1 formule différente") + group_refused("B1"))
+    check(f"si [{si}]", rows, 0, good(2, "2 calculées, 1 formule différente") + group_refused("B1") + one_ready)
 
 # a damaged number must not send a cell to the group 0 either
 for si in ["abc", "", "-"]:
     rows = row(cell("A1", shared("0", "1+1")) + cell("B1", shared(si)))
-    check(f"follower si [{si}]", rows, 0, good(2, "2 calculées, 1 formule différente") + group_refused("B1"))
+    check(f"follower si [{si}]", rows, 0, good(2, "2 calculées, 1 formule différente") + group_refused("B1") + one_ready)
 
 rows = row(cell("A1", shared("2147483647", "1+1")) + cell("B1", shared("2147483647")))
-check("largest si", rows, 0, good(2, "2 calculées, 1 formule différente"))
+check("largest si", rows, 0, good(2, "2 calculées, 1 formule différente") + "2 formules prêtes à calculer\n")
 
 position = "position incomprise dans la feuille Stock : "
 for r in ["-2147483648", "0", "1048577", "2x", "", "1.5", " 2", "+2", "3000000000"]:
@@ -110,7 +111,44 @@ check("no localSheetId", one_cell, 0, good(1))
 
 # refused after the trees are read, so its formula is still counted
 check("unknown name", row(cell("A1", "<f>nope</f>")), 0,
-      good(1, "1 calculées, 1 formule différente") + "refus en Stock!A1 : nom inconnu : nope\n")
+      good(1, "1 calculées, 1 formule différente") + "refus en Stock!A1 : nom inconnu : nope\n"
+      + "0 formule prête à calculer\n")
+
+# nothing says which of two cells at the same place is right, and the empty one counts too
+twins = {"value": "<v>5</v>", "nothing": "", "formula": "<f>1+1</f>", "array": '<f t="array" ref="A1">1</f>'}
+for one, first in twins.items():
+    for two, second in twins.items():
+        rows = row(cell("A1", first) + cell("B1", "<v>1</v>")) + row(cell("A1", second))
+        check(f"{one} then {two}", rows, 1, "refus en Stock!A1 : cellule présente deux fois\n")
+check("twice, once without a position", row(cell("", "<v>1</v>") + cell("A1", "")), 1,
+      "refus en Stock!A1 : cellule présente deux fois\n")
+check("neighbours", row(cell("A1", "<v>1</v>") + cell("B1", "")) + row(cell("A2", "") + cell("B2", "<v>1</v>")), 0, good(2))
+
+# B1 reads a result of the refused formula of A1, whatever the file says of A2, then the cell below
+for kind, reason in [("array", "formule matricielle"), ("dataTable", "table de données"),
+                     ("other", "type de formule inconnu")]:
+    refused = cell("A1", f'<f t="{kind}" ref="A1:A2">1</f><v>1</v>')
+    for label, covered, cells in [("absent", "", 2), ("without a value", cell("A2", ""), 2),
+                                  ("with a value", cell("A2", "<v>1</v>"), 3)]:
+        for read, said in [("A2", "0 formule prête à calculer, 1 bloquée par un refus\n"), ("A3", one_ready)]:
+            rows = row(refused + cell("B1", f"<f>{read}</f>")) + row(covered)
+            check(f"{read} read, A2 of {kind} {label}", rows, 0,
+                  good(cells, f"{cells} calculées, 1 formule différente") + f"refus en Stock!A1 : {reason}\n" + said)
+
+check("array that covers another cell than its own", row(cell("A1", '<f t="array" ref="A2">1</f>') + cell("B1", "<f>A2</f>")), 0,
+      good(2, "2 calculées, 1 formule différente")
+      + "refus en Stock!A1 : formule matricielle\n0 formule prête à calculer, 1 bloquée par un refus\n")
+
+# arrays of one cell are common, and must not use up the reads of the whole workbook
+many = range(1, 15001)
+rows = "".join(row(cell(f"A{r}", f'<f t="array" ref="A{r}">1</f>') + cell(f"B{r}", "<f>$C$1</f>")) for r in many)
+check("many arrays of one cell", rows, 0,
+      good(30000, "30000 calculées, 1 formule différente")
+      + "".join(f"refus en Stock!A{r} : formule matricielle\n" for r in many) + "15000 formules prêtes à calculer\n")
+
+check("cycle", row(cell("A1", "<f>B1</f>") + cell("B1", "<f>A1</f>")), 0,
+      good(2, "2 calculées, 2 formules différentes")
+      + "refus en Stock!A1 : calcul circulaire : Stock!A1, Stock!B1\n0 formule prête à calculer\n")
 
 print("\n".join(failures))
 sys.exit(bool(failures))

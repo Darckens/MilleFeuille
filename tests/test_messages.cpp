@@ -49,6 +49,24 @@ int main()
     unread.code = DiagnosticCode::SumRangeShape;
     unread.detail = "";
     CHECK(describe(unread) == "refus en Stock!C3 : SUMIF sans deux plages simples de même forme");
+    unread.code = DiagnosticCode::CellTwice;
+    CHECK(describe(unread) == "refus en Stock!C3 : cellule présente deux fois");
+    unread.code = DiagnosticCode::CircularReference;
+    unread.detail = "Stock!C3, Stock!C4";
+    CHECK(describe(unread) == "refus en Stock!C3 : calcul circulaire : Stock!C3, Stock!C4");
+    unread.code = DiagnosticCode::TooManyReads;
+    CHECK(describe(unread) ==
+          "refus en Stock!C3 : trop de plages lues par les formules du classeur");
+    Diagnostic more = {DiagnosticCode::MoreCycles, "", 0, 0, "999900"};
+    CHECK(describe(more) == "refus : 999900 autres calculs circulaires");
+    more.detail = "1";
+    CHECK(describe(more) == "refus : 1 autre calcul circulaire");
+
+    CHECK(order_summary(253, 0) == "253 formules prêtes à calculer");
+    CHECK(order_summary(253, 12) == "253 formules prêtes à calculer, 12 bloquées par un refus");
+    CHECK(order_summary(2, 2) == "2 formules prêtes à calculer, 2 bloquées par un refus");
+    CHECK(order_summary(1, 1) == "1 formule prête à calculer, 1 bloquée par un refus");
+    CHECK(order_summary(0, 0) == "0 formule prête à calculer");
 
     Sheet sheet = {"Stock", std::vector<Cell>(3)};
     sheet.cells[1].kind = CellKind::Formula;

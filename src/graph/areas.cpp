@@ -67,9 +67,8 @@ static bool add_name(const Directory &directory, const Node &node, int sheet,
     return true;
 }
 
-// adds the cells that this node names: none for an operator, a call or a constant
-static bool add_node(const Directory &directory, const Node &node, int sheet, int row, int column,
-                     std::vector<Area> &areas, Diagnostic &problem)
+bool add_node(const Directory &directory, const Node &node, int sheet, int row, int column,
+              std::vector<Area> &areas, Diagnostic &problem)
 {
     if (node.kind == NodeKind::Cell || node.kind == NodeKind::Range)
         return add_reference(directory, node, sheet, row, column, areas, problem);

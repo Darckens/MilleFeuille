@@ -25,6 +25,8 @@
 - An array formula (`t="array"`) is written in its first cell only. Its neighbours look like constants: they must
   be refused too, or the result is silently wrong. Only `ref` tells how far it extends: when it is missing or
   cannot be read, the workbook is rejected.
+- The range saved with a dynamic array is that of the last calculation: another scenario could fill more cells. From
+  memory, to be checked in Excel, and to be decided before `batch`.
 - A data table (`t="dataTable"`) looks the same. The file records its input cells (`r1`, `r2`): scenarios could
   be read from them one day.
 - The limit of 8192 characters is applied to the text in the file. Excel may apply it to the typed formula, which
@@ -74,6 +76,8 @@ Precedence, from strongest to weakest, according to
 
 ## Calculations
 
+- `IF` and `INDEX` use only some of the cells that they name. `mf` counts every cell they could read, so it can refuse
+  as circular a workbook that Excel may calculate. To be checked in Excel.
 - Excel seems to turn some results very close to zero into zero after a final subtraction. Enclosing
   parentheses are reported to disable it: `=1*(0.5-0.4-0.1)` and `=(0.5-0.4-0.1)` against `=0.5-0.4-0.1`. To be
   checked in Excel before relying on it.
