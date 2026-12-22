@@ -1,0 +1,38 @@
+name: Gitleaks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  # Only a pull request shares a group (by its ref), so a newer push to it cancels the run still going. Any
+  # other run has a group of its own: it is never cancelled, nor replaced while it waits, so every commit
+  # on main keeps a full result.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # Lists the pull request commits; comments stay off so no write scope is needed.
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The scan reads the whole history, not only the last commit.
+          fetch-depth: 0
+          persist-credentials: false
+      # Free for a personal account; an organisation also needs a GITLEAKS_LICENSE secret.
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: false
+          # The action downloads this release without checking its checksum, so the version is named here
+          # rather than left to the action's default, and changes only by a reviewed edit.
+          GITLEAKS_VERSION: 8.24.3
