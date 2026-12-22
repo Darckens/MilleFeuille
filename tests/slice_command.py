@@ -2,34 +2,18 @@
 import subprocess
 import sys
 import tempfile
-import zipfile
 from pathlib import Path
+
+sys.dont_write_bytecode = True
+from small_workbook import cell, write_workbook
 
 program = sys.argv[1]
 workbooks = Path(sys.argv[2])
-base = "http://schemas.openxmlformats.org"
-main_ns = f'xmlns="{base}/spreadsheetml/2006/main"'
-rel_ns = f"{base}/officeDocument/2006/relationships"
 failures = []
 
 
-def relations(*triples):
-    body = "".join(f'<Relationship Id="{i}" Type="{rel_ns}/{t}" Target="{c}"/>' for i, t, c in triples)
-    return f'<Relationships xmlns="{base}/package/2006/relationships">{body}</Relationships>'
-
-
 def build(path, rows):
-    parts = {
-        "_rels/.rels": relations(("a", "officeDocument", "xl/workbook.xml")),
-        "xl/_rels/workbook.xml.rels": relations(("s", "worksheet", "worksheets/s.xml")),
-        "xl/workbook.xml": f"""<workbook {main_ns} xmlns:r="{rel_ns}">
-            <sheets><sheet name="Stock" sheetId="1" r:id="s"/></sheets>
-            <definedNames><definedName name="prix">Stock!$A$1</definedName></definedNames></workbook>""",
-        "xl/worksheets/s.xml": f"<worksheet {main_ns}><sheetData>{rows}</sheetData></worksheet>",
-    }
-    with zipfile.ZipFile(path, "w") as z:
-        for name, text in parts.items():
-            z.writestr(name, text)
+    write_workbook(path, {"Stock": rows}, {"prix": "Stock!$A$1"})
 
 
 def check(arguments, code, out="", err=""):
@@ -73,10 +57,6 @@ check([solar, "--in", "prx", "--in", "B3", "--out", "Stok!B1"], 1,
 check([solar, "--in", "prx", "--out", "Synthese!B1"], 1, err="entrée inconnue : prx\n")
 # the text of the user is kept
 check([solar, "--in", "prix", "--out", "synthese!b99999999"], 1, err="sortie inconnue : synthese!b99999999\n")
-
-
-def cell(ref, content):
-    return f'<c r="{ref}">{content}</c>'
 
 
 with tempfile.TemporaryDirectory() as folder:

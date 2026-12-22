@@ -163,17 +163,16 @@ std::string describe_place(bool input, const Diagnostic &d)
     return (input ? "entrée " : "sortie ") + describe(d);
 }
 
-static std::string cell_name(const std::string &sheet, int row, int column)
+std::string place_name(const std::string &name, const std::string &sheet, int row, int column)
 {
-    return sheet + "!" + write_cell_ref(row, column);
+    std::string cell = sheet + "!" + write_cell_ref(row, column);
+    return name.empty() ? cell : name + " : " + cell;
 }
 
-std::string input_line(const std::string &name, const std::string &sheet, int row, int column,
-                       bool replaces, bool empty)
+std::string input_line(const std::string &place, bool named, bool replaces, bool empty)
 {
-    std::string cell = cell_name(sheet, row, column);
-    std::string line = "entrée " + (name.empty() ? cell : name + " : " + cell);
-    const char *link = name.empty() ? " : " : ", ";
+    std::string line = "entrée " + place;
+    const char *link = named ? ", " : " : ";
     if (replaces)
         line += std::string(link) + "remplace une formule";
     if (empty)
@@ -181,10 +180,9 @@ std::string input_line(const std::string &name, const std::string &sheet, int ro
     return line;
 }
 
-std::string output_line(const std::string &name, const std::string &sheet, int row, int column)
+std::string output_line(const std::string &place)
 {
-    std::string cell = cell_name(sheet, row, column);
-    return "sortie " + (name.empty() ? cell : name + " : " + cell);
+    return "sortie " + place;
 }
 
 std::string idle_warning(const std::string &input)
