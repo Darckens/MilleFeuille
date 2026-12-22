@@ -30,12 +30,19 @@ struct Cell {
     int shared_group = -1; // shared formula number, local to the sheet
 };
 
+// where a refused array or data table puts its results, and the cell that holds it
+struct Spill {
+    int row = 0;
+    int column = 0;
+    Range range;
+};
+
 struct Sheet {
     std::string name;
     std::vector<Cell> cells;
     // where the refused arrays and data tables put their results: a cell of these ranges may be
     // missing from cells, and must not pass for an empty one
-    std::vector<Range> spills = {};
+    std::vector<Spill> spills = {};
 };
 
 struct DefinedName {

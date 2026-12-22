@@ -16,12 +16,12 @@ flowchart LR
 | Module | Receives | Produces | State |
 |---|---|---|---|
 | `model` | | the shared structures and the `BC12` references | done |
-| `reader` | an `.xlsx` file | a `Workbook`: cells, raw formulas, ranges of refused arrays, names, diagnostics | done |
+| `reader` | an `.xlsx` file | a `Workbook`: cells, raw formulas, spills of refused arrays, names, diagnostics | done |
 | `formula` | the formulas of a `Workbook` | the trees of each sheet, each different one once, and the refusals | done |
-| `graph` | the trees | the calculation order, reduced to what links inputs to outputs | the calculation order and the cycles |
+| `graph` | the trees | the calculation order, reduced to what links inputs to outputs | done |
 | `codegen` | the graph | C++ | to do |
 | `batch` | scenarios | the run by blocks, embedded in the generated program | to do |
-| `cli` | the command line | what is printed and the exit code | `read` command |
+| `cli` | the command line | what is printed and the exit code | `read` and `slice` commands |
 
 ## Who may know whom
 
@@ -41,8 +41,8 @@ flowchart BT
   every `#include` against this diagram.
 - `formula` knows nothing about files. It is tested with plain strings.
 - pugixml and miniz stay inside `reader`. No header of the project includes them.
-- Only `cli` prints and picks the exit code: 0 when all is well, 1 when the workbook cannot be read, 2 when the
-  command is wrong.
+- Only `cli` prints and picks the exit code: 0 when all is well, 1 when the workbook cannot be read or `mf slice`
+  refuses, 2 when the command is wrong.
 - Every text shown to the user is in `src/cli/messages_fr.cpp`. The other modules report codes.
 
 ## The central idea
@@ -63,13 +63,17 @@ References are stored **relative to the cell that holds them**. In a column that
   without a `Diagnostic` of its own. A refused cell will only prevent compiling when a requested output depends
   on it.
 
+A `Spill` is the range where a refused array or data table puts its results, with the cell that holds it. A
+formula that reads into the range depends on that cell, whose `Diagnostic` says why.
+
 Every refusal of a cell must happen before `read_order`: one made later would not reach the formulas that read it.
 
 ## Known limits
 
 - `read_sheet` compares each array to each cell. It will be slow with thousands of arrays.
 - `read_order` looks at 200 million areas, columns of an area and spills at most. A sound workbook where a great many
-  formulas read areas hundreds of columns wide may be refused for it.
+  formulas read areas hundreds of columns wide may be refused for it. `mf slice` has the same limit on the columns
+  that hold inputs: with inputs in 1,000 columns, about 100,000 formulas that read them all.
 - The whole workbook is loaded in memory.
 - `_x000D_` escapes in texts are not decoded.
 - ISO dates (`t="d"`) and files with prefixed tags (`x:worksheet`) are rejected with a message.

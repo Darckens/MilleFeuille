@@ -26,13 +26,14 @@ row. It is often a value typed by mistake. The calculation does not change. The 
 without assuming that the area is formatted as an Excel table: a series stops as soon as a cell is missing or
 its tree differs.
 
-## 3. Graph: next step
+## 3. Graph: done
 
 Calculation order, cycle detection, and the useful slice between the chosen inputs and outputs.
 
 1. What each formula reads: its cells, through its sheets and defined names. Done.
 2. The calculation order and the cycles, see [record 0015](adr/0015-one-node-for-each-cell.md). Done.
-3. The useful slice.
+3. The useful slice, see
+   [record 0016](adr/0016-inputs-and-outputs-on-the-command-line.md). Done.
 
 Step 2 does not check that the defined names and the sheets of a formula exist: this step does, when it
 resolves them. A defined name stands for cells or for a constant, see
@@ -41,13 +42,14 @@ resolves them. A defined name stands for cells or for a constant, see
 **Criterion:** the `C3` and `C4` cycle of `unsupported.xlsx` is refused with its cells named, and no formula is
 placed before those it depends on.
 
-## 4. Code generation
+## 4. Code generation: next step
 
 Generate C++ for a single scenario, with the functions of [record 0008](adr/0008-about-fifteen-functions-to-start.md).
 No text of the workbook may become code.
 
 **Criterion:** each calculated cell of `grammar.xlsx`, `filled_down.xlsx` and `solar_plant.xlsx` matches the
-cached value. Numbers are compared with a relative tolerance of 1e-12, the rest exactly.
+cached value. Numbers are compared with a relative tolerance of 1e-12, the rest exactly. A test changes one input
+of each kind, a constant, a formula and an empty cell, and the results follow.
 
 ## 5. Batches
 

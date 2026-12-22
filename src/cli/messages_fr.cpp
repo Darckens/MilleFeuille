@@ -6,12 +6,19 @@
 
 std::string usage()
 {
-    return "usage : mf read classeur.xlsx [--all]";
+    return "usage : mf read classeur.xlsx [--all]\n"
+           "        mf slice classeur.xlsx --in cellule_ou_nom --out cellule_ou_nom";
 }
 
 static std::string place(const Diagnostic &d)
 {
     return d.sheet + "!" + write_cell_ref(d.row, d.column);
+}
+
+// an input or an output that cannot be chosen; "entrée" and "sortie" are both feminine
+static std::string rejected(const char *word, const std::string &what, const char *reason)
+{
+    return std::string(word) + " refusée : " + what + " : " + reason;
 }
 
 static std::string refusal_at(const Diagnostic &d, const char *reason)
@@ -75,6 +82,20 @@ std::string describe(const Diagnostic &d)
                (d.detail == "1" ? " autre calcul circulaire" : " autres calculs circulaires");
     case DiagnosticCode::TooManyReads:
         return "refus en " + place(d) + " : trop de plages lues par les formules du classeur";
+    // without their first word, see describe_place
+    case DiagnosticCode::PlaceUnknown: return "inconnue : " + d.detail;
+    case DiagnosticCode::PlaceNotOne:
+        return "refusée : " + d.detail + " : une seule cellule attendue, avec sa feuille";
+    case DiagnosticCode::InputInArray:
+        return rejected("entrée", place(d), "partie d'une matrice ou d'une table de données");
+    case DiagnosticCode::InputTwice: return rejected("entrée", place(d), "donnée deux fois");
+    case DiagnosticCode::OutputInArray:
+        return rejected("sortie", place(d), "partie d'une matrice ou d'une table de données");
+    case DiagnosticCode::OutputTwice: return rejected("sortie", place(d), "donnée deux fois");
+    case DiagnosticCode::OutputNoFormula: return rejected("sortie", place(d), "pas de formule");
+    case DiagnosticCode::OutputIsInput: return rejected("sortie", place(d), "aussi une entrée");
+    case DiagnosticCode::OutputBlocked:
+        return "refus : la sortie " + place(d) + " dépend d'une cellule refusée";
     }
     return "";
 }
@@ -135,4 +156,50 @@ std::string order_summary(size_t ready, size_t blocked)
         line += ", " + std::to_string(blocked) +
                 (blocked > 1 ? " bloquées par un refus" : " bloquée par un refus");
     return line;
+}
+
+std::string describe_place(bool input, const Diagnostic &d)
+{
+    return (input ? "entrée " : "sortie ") + describe(d);
+}
+
+static std::string cell_name(const std::string &sheet, int row, int column)
+{
+    return sheet + "!" + write_cell_ref(row, column);
+}
+
+std::string input_line(const std::string &name, const std::string &sheet, int row, int column,
+                       bool replaces, bool empty)
+{
+    std::string cell = cell_name(sheet, row, column);
+    std::string line = "entrée " + (name.empty() ? cell : name + " : " + cell);
+    const char *link = name.empty() ? " : " : ", ";
+    if (replaces)
+        line += std::string(link) + "remplace une formule";
+    if (empty)
+        line += std::string(link) + "cellule vide";
+    return line;
+}
+
+std::string output_line(const std::string &name, const std::string &sheet, int row, int column)
+{
+    std::string cell = cell_name(sheet, row, column);
+    return "sortie " + (name.empty() ? cell : name + " : " + cell);
+}
+
+std::string idle_warning(const std::string &input)
+{
+    return "attention : " + input + " ne change aucune sortie";
+}
+
+static std::string formula_count(size_t count)
+{
+    return std::to_string(count) + (count > 1 ? " formules" : " formule");
+}
+
+std::string slice_summary(size_t live, size_t once, size_t useless)
+{
+    return formula_count(live) + " à recalculer à chaque scénario\n" + formula_count(once) +
+           " à calculer une seule fois\n" + formula_count(useless) +
+           (useless > 1 ? " inutiles" : " inutile");
 }

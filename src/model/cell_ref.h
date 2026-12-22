@@ -9,6 +9,8 @@ struct Range {
     int top = 0, left = 0, bottom = 0, right = 0;
 };
 
+bool overlap(const Range &a, const Range &b);
+
 // reads "BC12" and returns the rest of the text, or nullptr when it is not a cell
 const char *read_cell_ref(const char *text, int &row, int &column);
 

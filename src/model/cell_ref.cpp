@@ -2,6 +2,11 @@
 
 #include <algorithm>
 
+bool overlap(const Range &a, const Range &b)
+{
+    return a.top <= b.bottom && b.top <= a.bottom && a.left <= b.right && b.left <= a.right;
+}
+
 const char *read_cell_ref(const char *text, int &row, int &column)
 {
     int c = 0, r = 0;

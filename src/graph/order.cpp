@@ -114,11 +114,6 @@ static void refuse_cycle(Walk &walk, int first)
                              walk.workbook.sheets[start.sheet].name, cell.row, cell.column, names});
 }
 
-static bool overlap(const Range &a, const Range &b)
-{
-    return a.top <= b.bottom && b.top <= a.bottom && a.left <= b.right && b.left <= a.right;
-}
-
 // what the last step reads: first becomes the lowest depth among the cells still on the path, and
 // stopped tells whether one is refused, blocked or the result of a refused array
 static bool look_at_reads(Walk &walk, int &first, bool &stopped, Diagnostic &problem)
@@ -132,9 +127,9 @@ static bool look_at_reads(Walk &walk, int &first, bool &stopped, Diagnostic &pro
         return false;
     for (const Area &area : areas) {
         // the cells of a spill may be missing from the sheet, and so from the columns
-        const std::vector<Range> &spills = walk.workbook.sheets[area.sheet].spills;
-        for (const Range &spill : spills)
-            stopped = stopped || overlap(spill, area.range);
+        const std::vector<Spill> &spills = walk.workbook.sheets[area.sheet].spills;
+        for (const Spill &spill : spills)
+            stopped = stopped || overlap(spill.range, area.range);
         walk.reads += 1 + spills.size();
 
         const Columns &columns = walk.columns[area.sheet];

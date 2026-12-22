@@ -67,12 +67,6 @@ static size_t calculated_before(const Rows &column, size_t end)
     return sum;
 }
 
-static bool overlap(const Range &a, const Range &b)
-{
-    return std::max(a.top, b.top) <= std::min(a.bottom, b.bottom) &&
-           std::max(a.left, b.left) <= std::min(a.right, b.right);
-}
-
 // the cells that this formula reads and that are not calculated yet, constants aside, and the
 // spills that it reads
 static size_t missing_for(const Book &book, const Grid &grid, int sheet, int cell, int tree)
@@ -85,8 +79,8 @@ static size_t missing_for(const Book &book, const Grid &grid, int sheet, int cel
     CHECK(read_areas(book.directory, book.formulas[sheet].trees[tree], sheet, reader.row,
                      reader.column, areas, problem));
     for (const Area &area : areas) {
-        for (const Range &spill : book.workbook.sheets[area.sheet].spills)
-            missing += overlap(spill, area.range);
+        for (const Spill &spill : book.workbook.sheets[area.sheet].spills)
+            missing += overlap(spill.range, area.range);
         auto i = grid.lower_bound({area.sheet, area.range.left});
         for (; i != grid.end() && i->first <= std::pair(area.sheet, area.range.right); ++i) {
             size_t from = rows_before(i->second, area.range.top);
@@ -134,8 +128,8 @@ static std::vector<PlainCell> list_cells(const Book &book,
                    one.cell->column, areas, problem);
         for (const Area &area : areas) {
             const Sheet *sheet = &book.workbook.sheets[area.sheet];
-            for (const Range &spill : sheet->spills)
-                one.reads_spill = one.reads_spill || overlap(spill, area.range);
+            for (const Spill &spill : sheet->spills)
+                one.reads_spill = one.reads_spill || overlap(spill.range, area.range);
             for (size_t i = 0; i < all.size(); i++) {
                 const Cell &cell = *all[i].cell;
                 if (all[i].sheet == sheet &&
@@ -312,7 +306,7 @@ struct Given {
 };
 
 static Sheet sheet_of(const char *name, const std::vector<Given> &given,
-                      const std::vector<Range> &spills = {})
+                      const std::vector<Spill> &spills = {})
 {
     Sheet sheet = {name, {}, spills};
     for (const Given &g : given) {
@@ -523,7 +517,7 @@ static void check_blocked()
 // the cells of these ranges are not in the sheet, as when the file leaves them out
 static void check_spills()
 {
-    const std::vector<Range> middle = {{9, 9, 9, 9}, {2, 2, 3, 3}}; // I9 and B2:C3
+    const std::vector<Spill> middle = {{9, 9, {9, 9, 9, 9}}, {2, 2, {2, 2, 3, 3}}}; // I9 and B2:C3
     check_sheets({sheet_of("Un", {{"F1", "B2"}, {"F2", "F1"}, {"F3", "1"}}, middle)},
                  {"F3", "", "F1 F2", ""});
     // around it, then each corner and more
@@ -637,7 +631,7 @@ static void check_limit()
     order_book(book, 1000);
     CHECK(book.order.size() == 101);
 
-    std::vector<Range> spills(100, Range{9, 9, 9, 9});
+    std::vector<Spill> spills(100, Spill{9, 9, {9, 9, 9, 9}});
     check_sheets({sheet_of("Un", {{"A1", "B1"}}, spills)}, {"", "A1", "", "Un!A1 too many"}, {},
                  50);
     check_sheets({sheet_of("Un", {{"A1", "B1"}}, spills)}, {"A1"});

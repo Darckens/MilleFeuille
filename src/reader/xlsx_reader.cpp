@@ -163,7 +163,7 @@ static bool read_sheet(Archive &archive, const std::string &part,
                     // this cell is already refused: only a range that covers others is kept
                     if (range.top != cell.row || range.bottom != cell.row ||
                         range.left != cell.column || range.right != cell.column)
-                        sheet.spills.push_back(range);
+                        sheet.spills.push_back({cell.row, cell.column, range});
                 }
             }
 
@@ -174,10 +174,9 @@ static bool read_sheet(Archive &archive, const std::string &part,
 
     // only the first cell of an array holds the formula: without this pass,
     // its neighbours would look like constants
-    for (const Range &s : sheet.spills)
+    for (const Spill &spill : sheet.spills)
         for (Cell &cell : sheet.cells)
-            if (cell.row >= s.top && cell.row <= s.bottom && cell.column >= s.left &&
-                cell.column <= s.right)
+            if (overlap(spill.range, {cell.row, cell.column, cell.row, cell.column}))
                 cell.kind = CellKind::Refused;
 
     return all_different(places, sheet, problem);
