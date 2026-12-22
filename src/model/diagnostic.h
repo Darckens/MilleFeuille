@@ -31,6 +31,10 @@ enum class DiagnosticCode {
     ReferenceOutside,
     SharedGroupInvalid,
     FunctionUnsupported,
+    SheetUnknown,
+    NameUnknown,
+    NameUnsupported,
+    SumRangeShape,
 };
 
 struct Diagnostic {
