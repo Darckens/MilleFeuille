@@ -1,24 +1,27 @@
 # MilleFeuille
 
-Rejouer un classeur Excel sur des milliers de scénarios, sans Excel.
+Replay an Excel workbook over thousands of scenarios, without Excel.
 
-MilleFeuille lit un `.xlsx`, traduit ses formules en C++ et compile un programme qui refait le calcul en parallèle. Une formule qu'il ne gère pas est refusée avec sa cellule et la raison, jamais calculée à peu près.
+MilleFeuille reads an `.xlsx` file, translates its formulas to C++ and compiles a program that runs the
+calculation in parallel. A formula it does not support is refused with its cell and the reason, never calculated
+approximately.
 
-## Où ça en est
+## Status
 
-| Étape | État |
+| Step | State |
 |---|---|
-| Lire les feuilles, cellules, formules et noms | fait |
-| Comprendre les formules | à faire |
-| Ordonner les calculs | à faire |
-| Générer le C++ | à faire |
-| Rejouer des scénarios en parallèle | à faire |
+| Read sheets, cells, formulas and names | done |
+| Understand formulas | to do |
+| Order the calculations | to do |
+| Generate the C++ | to do |
+| Replay scenarios in parallel | to do |
 
-Aujourd'hui, il lit un classeur et montre ce qu'il contient. Il ne calcule encore rien.
+Today it reads a workbook and shows what it holds. It does not calculate anything yet. The messages of the
+program are in French.
 
-## Installer
+## Build
 
-Sous Debian, Ubuntu ou WSL, avec CMake 3.24 ou plus et un compilateur C++20 :
+On Debian, Ubuntu or WSL, with CMake 3.24 or later and a C++20 compiler:
 
 ```
 sudo apt install build-essential cmake python3
@@ -26,30 +29,27 @@ cmake --preset release
 cmake --build --preset release
 ```
 
-## Utiliser
+## Use
 
 ```
-./build/release/mf read classeur.xlsx
-./build/release/mf read classeur.xlsx --all
+./build/release/mf read workbook.xlsx
+./build/release/mf read workbook.xlsx --all
 ```
 
-`--all` affiche chaque cellule, sa valeur et sa formule. Le classeur n'est jamais modifié.
+`--all` lists each cell with its value and its formula. The workbook is never modified.
 
-## Tester
+## Out of scope
 
-```
-cmake --preset dev
-cmake --build --preset dev
-ctest --preset dev
-```
+VBA, `OFFSET`, `INDIRECT`, circular references, graphical interface.
 
-## Hors périmètre
+## Repository layout
 
-VBA, `OFFSET`, `INDIRECT`, références circulaires, interface graphique.
+- `src/model`: the shared structures.
+- `src/reader`: the `.xlsx` reader.
+- `src/cli`: the `mf` command and its messages.
+- `tests`: the tests and their [workbooks](tests/workbooks/README.md).
+- `docs`: [architecture](docs/architecture.md), [roadmap](docs/roadmap.md),
+  [Excel pitfalls](docs/excel-pitfalls.md) and [decision records](docs/adr/README.md).
 
-## Pour aller plus loin
-
-- [Architecture](docs/architecture.md)
-- [Décisions](docs/decisions.md)
-- [Feuille de route](docs/feuille-de-route.md)
-- [Pièges d'Excel](docs/pieges-excel.md)
+See [CONTRIBUTING.md](CONTRIBUTING.md) to take part, and [SECURITY.md](.github/SECURITY.md) to report a security
+problem. No licence has been chosen yet: all rights reserved.

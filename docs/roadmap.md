@@ -1,0 +1,55 @@
+# Roadmap
+
+A step starts only when the previous one meets its criterion.
+
+## 1. Reading: done
+
+Still to try on a file saved by Excel: open `tests/workbooks/solar_plant.xlsx` in Excel, change an assumption,
+put it back, save, then add the result to the tests.
+
+## 2. Formulas: next step
+
+1. Split the text into tokens.
+2. Build the tree: operators, precedence, parentheses.
+3. Add calls, ranges, sheets and defined names.
+4. Make references relative and resolve shared formulas.
+
+**Criterion:**
+- the 34 formulas of `grammar.xlsx`, the 572 of `filled_down.xlsx` and the 253 of `solar_plant.xlsx` are
+  understood;
+- a tree printed then read again gives the same tree;
+- `Stock!C3:C502` fits in a single tree, and `Stock!G3:J20` in another;
+- in `unsupported.xlsx`, `OFFSET`, `INDIRECT`, `NOW` and `MEDIAN` are refused with their cell.
+
+**Optional afterwards:** report a constant placed between two formulas that share a tree, in a column or in a
+row. It is often a value typed by mistake. The calculation does not change. The cells themselves are compared,
+without assuming that the area is formatted as an Excel table: a series stops as soon as a cell is missing or
+its tree differs.
+
+## 3. Graph
+
+Calculation order, cycle detection, and the useful slice between the chosen inputs and outputs.
+
+**Criterion:** the `C3` and `C4` cycle of `unsupported.xlsx` is refused with its cells named, and no formula is
+placed before those it depends on.
+
+## 4. Code generation
+
+Generate C++ for a single scenario, with the functions of [record 0008](adr/0008-about-fifteen-functions-to-start.md).
+No text of the workbook may become code.
+
+**Criterion:** each calculated cell of `grammar.xlsx`, `filled_down.xlsx` and `solar_plant.xlsx` matches the
+cached value. Numbers are compared with a relative tolerance of 1e-12, the rest exactly.
+
+## 5. Batches
+
+Read scenarios from a CSV file and run them by blocks, with SIMD and several cores.
+
+**Criterion:** the results are identical to those of the scalar program, whatever the number of cores.
+
+## 6. Measurement
+
+Compare on the same workbook: an Excel data table, Analytic Solver, MilleFeuille. Publish the method, the
+machine and the files.
+
+**Criterion:** someone else can repeat the measurement.
